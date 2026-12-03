@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
 
 namespace PATITAS_OFICIAL
 {
@@ -30,11 +31,45 @@ namespace PATITAS_OFICIAL
         private Action headerAction;
         private string currentPage = "Dashboard";
 
-        public Form1()
+        private readonly string rolActual;
+
+        public Form1() : this("Administrador")
+        {
+            // Constructor de compatibilidad.
+        }
+
+        public Form1(string rol)
         {
             InitializeComponent();
-            InitializeDemoData();
+
+            // Comprobar conexión con SQL Server
+            if (Conexion.Probar())
+            {
+                MessageBox.Show(
+                    "Conexión correcta con la base de datos PATITAS",
+                    "Conexión exitosa",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+            }
+
+            rolActual = rol;
+
             Navigate("Dashboard");
+
+            AplicarPermisosPorRol();
+        }
+        private void AplicarPermisosPorRol()
+        {
+            // El colaborador no puede entrar al módulo de estadísticas.
+            // Los botones se identifican mediante su propiedad Tag en el diseñador.
+            foreach (Control control in pnlSidebar.Controls)
+            {
+                if (control is Button boton && Convert.ToString(boton.Tag) == "Estadísticas")
+                {
+                    boton.Visible = rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase);
+                }
+            }
         }
 
         // ------------------------------------------------------------------
@@ -96,6 +131,14 @@ namespace PATITAS_OFICIAL
         // ------------------------------------------------------------------
         private void Navigate(string page)
         {
+            if (page == "Estadísticas" &&
+                !rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("Este módulo está disponible únicamente para el administrador.",
+                    "PATITAS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             currentPage = page;
             foreach (Control c in pnlSidebar.Controls)
             {
@@ -135,9 +178,7 @@ namespace PATITAS_OFICIAL
             return pnlDynamic;
         }
 
-        // ------------------------------------------------------------------
-        // Ayudas de interfaz
-        // ------------------------------------------------------------------
+        
         private Label AddLabel(Control parent, string text, int x, int y, float size = 10, bool bold = false, Color? color = null)
         {
             Label l = new Label
@@ -352,7 +393,7 @@ namespace PATITAS_OFICIAL
                     {
                         if (fields[i].Required && string.IsNullOrWhiteSpace(inputs[i].Text))
                         {
-                            MessageBox.Show("Completa el campo: " + fields[i].Label, "PET CARE", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            MessageBox.Show("Completa el campo: " + fields[i].Label, "PATITAS", MessageBoxButtons.OK, MessageBoxIcon.Information);
                             inputs[i].Focus();
                             return;
                         }
@@ -378,42 +419,91 @@ namespace PATITAS_OFICIAL
         // ------------------------------------------------------------------
         // Dashboard (los controles base están en el Diseñador)
         // ------------------------------------------------------------------
+
         private void ShowDashboard()
         {
+            // Actualizar los datos desde SQL Server
+            CargarAnimalesDesdeBD();
+            CargarRefugiosDesdeBD();
+
             lblTitle.Text = "Panel de control";
             lblSubtitle.Text = "Resumen general del albergue y actividad reciente";
+
             btnAction.Visible = false;
             headerAction = null;
             pnlDynamic.Visible = false;
             pnlDashboard.Visible = true;
 
+            // Contadores
             lblTotalValue.Text = animals.Count.ToString();
-            lblDispValue.Text = animals.Count(a => a.Status == "Disponible").ToString();
-            lblAdopValue.Text = animals.Count(a => a.Status == "Adoptado").ToString();
-            lblRecValue.Text = animals.Count(a => a.Status == "En recuperación").ToString();
 
+            lblDispValue.Text = animals.Count(a =>
+                string.Equals(a.Status?.Trim(), "Disponible",
+                StringComparison.OrdinalIgnoreCase)).ToString();
+
+            lblAdopValue.Text = animals.Count(a =>
+                string.Equals(a.Status?.Trim(), "Adoptado",
+                StringComparison.OrdinalIgnoreCase)).ToString();
+
+            lblRecValue.Text = animals.Count(a =>
+                string.Equals(a.Status?.Trim(), "En recuperacion",
+                StringComparison.OrdinalIgnoreCase)
+                ||
+                string.Equals(a.Status?.Trim(), "En recuperación",
+                StringComparison.OrdinalIgnoreCase)).ToString();
+
+            // Animales por refugio
             pnlSheltersList.Controls.Clear();
-            AddBars(pnlSheltersList, shelters.Select(s => new KeyValuePair<string, int>(s.Name, animals.Count(a => a.ShelterId == s.Id))), 0, 0, 505);
 
+            AddBars(
+                pnlSheltersList,
+                shelters.Select(s =>
+                    new KeyValuePair<string, int>(
+                        s.Name,
+                        animals.Count(a => a.ShelterId == s.Id)
+                    )
+                ),
+                0, 0, 505
+            );
+
+            // Animales registrados recientemente
             pnlRecentList.Controls.Clear();
+
             int ry = 0;
+
             foreach (Animal a in animals.OrderByDescending(x => x.RescueDate).Take(4))
             {
-                AddLabel(pnlRecentList, a.Group == "Felino" ? "🐈" : "🐕", 0, ry, 17, false, Teal);
+                AddLabel(
+                    pnlRecentList,
+                    a.Group == "Felino" ? "🐈" : "🐕",
+                    0, ry, 17, false, Teal
+                );
+
                 AddLabel(pnlRecentList, a.Name, 44, ry, 10, true);
-                AddLabel(pnlRecentList, a.Breed + " · " + a.Status, 44, ry + 22, 8.5F, false, Muted);
+
+                AddLabel(
+                    pnlRecentList,
+                    a.Breed + " · " + a.Status,
+                    44, ry + 22, 8.5F, false, Muted
+                );
+
                 ry += 52;
             }
         }
+
 
         // ------------------------------------------------------------------
         // Animales
         // ------------------------------------------------------------------
         private void ShowAnimals()
         {
-            Panel page = BeginPage("Registro de animales", "Catálogo de animales · Selecciona una tarjeta para abrir su ficha",
-                "+ Registrar animal", () => OpenAnimalForm(null));
+            CargarRefugiosDesdeBD();
 
+            CargarAnimalesDesdeBD();
+
+            Panel page = BeginPage("Registro de animales",
+                "Catálogo de animales · Selecciona una tarjeta para abrir su ficha",
+                "+ Registrar animal", () => OpenAnimalForm(null));
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Bg, Padding = new Padding(0, 6, 0, 0) };
             Panel bar = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = Bg };
 
@@ -445,6 +535,84 @@ namespace PATITAS_OFICIAL
             filter.SelectedIndexChanged += (s, e) => refresh();
             refresh();
         }
+
+        private void CargarAnimalesDesdeBD()
+        {
+            animals.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+    SELECT
+        A.Id_animal,
+        A.Nombre,
+        A.Especie,
+        A.Raza,
+        A.Sexo,
+        A.Edad_aproximada,
+        A.Color,
+        A.Fecha_rescate,
+        A.Estado_actual,
+        A.Fotografia,
+        ISNULL(
+            (
+                SELECT TOP 1 AR.Id_refugio
+                FROM dbo.ANIMAL_REFUGIO AR
+                WHERE AR.Id_animal = A.Id_animal
+                  AND AR.Fecha_salida IS NULL
+                ORDER BY AR.Fecha_ingreso DESC
+            ), 0
+        ) AS Id_refugio
+    FROM dbo.ANIMAL A";
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Animal a = new Animal();
+
+                            a.Id = Convert.ToInt32(reader["Id_animal"]);
+                            a.Name = reader["Nombre"].ToString();
+                            a.Group = reader["Especie"].ToString();
+                            a.Breed = reader["Raza"] == DBNull.Value ? "" : reader["Raza"].ToString();
+                            a.Sex = reader["Sexo"] == DBNull.Value ? "" : reader["Sexo"].ToString();
+
+                            a.Age = reader["Edad_aproximada"] == DBNull.Value
+                                ? 0
+                                : Convert.ToInt32(reader["Edad_aproximada"]);
+
+                            a.Color = reader["Color"].ToString();
+
+                            a.RescueDate = reader["Fecha_rescate"] == DBNull.Value
+                                ? DateTime.Today
+                                : Convert.ToDateTime(reader["Fecha_rescate"]);
+
+                            a.Status = reader["Estado_actual"].ToString();
+                            a.Photo = reader["Fotografia"] == DBNull.Value
+                                ? ""
+                                : reader["Fotografia"].ToString();
+
+                            // La relación con el refugio se cargará después.
+                            a.ShelterId = Convert.ToInt32(reader["Id_refugio"]);
+
+                            animals.Add(a);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar los animales desde SQL Server:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
 
         private Color StatusColor(string status)
         {
@@ -523,29 +691,41 @@ namespace PATITAS_OFICIAL
             AddLabel(adoption, a.Status == "Adoptado" ? "Este animal figura como adoptado." : "Este animal todavía no figura como adoptado.", 20, 50, 10, false, Muted);
         }
 
+
         private void OpenAnimalForm(Animal existing)
         {
             bool editing = existing != null;
-            Animal a = existing ?? new Animal { RescueDate = DateTime.Today, Status = "Disponible", Group = "Canino", Sex = "Macho", Photo = "" };
+
+            Animal a = existing ?? new Animal
+            {
+                RescueDate = DateTime.Today,
+                Status = "Disponible",
+                Group = "Canino",
+                Sex = "Macho",
+                Photo = ""
+            };
+
             Shelter current = shelters.FirstOrDefault(x => x.Id == a.ShelterId);
 
             var fields = new List<Field>
-            {
-                new Field { Label = "Nombre", Value = a.Name ?? "", Required = true },
-                new Field { Label = "Grupo", Options = new[] { "Canino", "Felino", "Otro" }, Value = a.Group },
-                new Field { Label = "Raza", Value = a.Breed ?? "" },
-                new Field { Label = "Sexo", Options = new[] { "Macho", "Hembra" }, Value = a.Sex },
-                new Field { Label = "Edad aproximada (años)", Value = editing ? a.Age.ToString() : "" },
-                new Field { Label = "Color", Value = a.Color ?? "" },
-                new Field { Label = "Estado", Options = new[] { "Disponible", "Adoptado", "En recuperación" }, Value = a.Status },
-                new Field { Label = "Refugio", Options = shelters.Select(s => s.Name).ToArray(), Value = current == null ? "" : current.Name },
-                new Field { Label = "Fecha de rescate", IsDate = true, Value = a.RescueDate.ToString("yyyy-MM-dd") },
-                new Field { Label = "Foto (opcional)", IsFile = true, Value = a.Photo ?? "" }
-            };
+    {
+        new Field { Label = "Nombre", Value = a.Name ?? "", Required = true },
+        new Field { Label = "Grupo", Options = new[] { "Canino", "Felino", "Otro" }, Value = a.Group },
+        new Field { Label = "Raza", Value = a.Breed ?? "" },
+        new Field { Label = "Sexo", Options = new[] { "Macho", "Hembra" }, Value = a.Sex },
+        new Field { Label = "Edad aproximada (años)", Value = editing ? a.Age.ToString() : "" },
+        new Field { Label = "Color", Value = a.Color ?? "" },
+        new Field { Label = "Estado", Options = new[] { "Disponible", "Adoptado", "En recuperación" }, Value = a.Status },
+        new Field { Label = "Refugio", Options = shelters.Select(s => s.Name).ToArray(), Value = current == null ? "" : current.Name },
+        new Field { Label = "Fecha de rescate", IsDate = true, Value = a.RescueDate.ToString("yyyy-MM-dd") },
+        new Field { Label = "Foto (opcional)", IsFile = true, Value = a.Photo ?? "" }
+    };
 
-            if (!Ask(editing ? "Editar animal" : "Registrar animal", fields)) return;
+            if (!Ask(editing ? "Editar animal" : "Registrar animal", fields))
+                return;
 
             int age;
+
             a.Name = fields[0].Value;
             a.Group = fields[1].Value;
             a.Breed = fields[2].Value;
@@ -553,196 +733,1567 @@ namespace PATITAS_OFICIAL
             a.Age = int.TryParse(fields[4].Value, out age) ? age : 0;
             a.Color = fields[5].Value;
             a.Status = fields[6].Value;
+
             Shelter sh = shelters.FirstOrDefault(s => s.Name == fields[7].Value);
             a.ShelterId = sh == null ? 0 : sh.Id;
+
             a.RescueDate = DateTime.Parse(fields[8].Value);
             a.Photo = fields[9].Value;
 
+            // REGISTRAR NUEVO ANIMAL EN SQL SERVER
             if (!editing)
             {
-                a.Id = NextId(animals, x => x.Id);
-                animals.Add(a);
-                ShowAnimals();
+                try
+                {
+                    using (SqlConnection con = Conexion.ObtenerConexion())
+                    {
+                        using (SqlTransaction trans = con.BeginTransaction())
+                        {
+                            try
+                            {
+                                string consulta = @"
+                            INSERT INTO dbo.ANIMAL
+                            (
+                                Nombre,
+                                Especie,
+                                Raza,
+                                Sexo,
+                                Edad_aproximada,
+                                Color,
+                                Fecha_rescate,
+                                Estado_actual,
+                                Fotografia
+                            )
+                            VALUES
+                            (
+                                @Nombre,
+                                @Especie,
+                                @Raza,
+                                @Sexo,
+                                @Edad,
+                                @Color,
+                                @Fecha,
+                                @Estado,
+                                @Foto
+                            );
+
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                                using (SqlCommand cmd = new SqlCommand(consulta, con, trans))
+                                {
+                                    cmd.Parameters.AddWithValue("@Nombre", a.Name);
+                                    cmd.Parameters.AddWithValue("@Especie", a.Group);
+
+                                    cmd.Parameters.AddWithValue("@Raza",
+                                        string.IsNullOrWhiteSpace(a.Breed)
+                                            ? (object)DBNull.Value : a.Breed);
+
+                                    cmd.Parameters.AddWithValue("@Sexo", a.Sex);
+
+                                    cmd.Parameters.AddWithValue("@Edad",
+                                        string.IsNullOrWhiteSpace(fields[4].Value)
+                                            ? (object)DBNull.Value : a.Age);
+
+                                    cmd.Parameters.AddWithValue("@Color",
+                                        string.IsNullOrWhiteSpace(a.Color)
+                                            ? (object)DBNull.Value : a.Color);
+
+                                    cmd.Parameters.AddWithValue("@Fecha", a.RescueDate);
+                                    cmd.Parameters.AddWithValue("@Estado", a.Status);
+
+                                    cmd.Parameters.AddWithValue("@Foto",
+                                        string.IsNullOrWhiteSpace(a.Photo)
+                                            ? (object)DBNull.Value : a.Photo);
+
+                                    a.Id = Convert.ToInt32(cmd.ExecuteScalar());
+                                }
+
+                                // Registrar la relación con el refugio
+                                if (a.ShelterId > 0)
+                                {
+                                    string relacion = @"
+                                INSERT INTO dbo.ANIMAL_REFUGIO
+                                (
+                                    Id_animal,
+                                    Id_refugio,
+                                    Fecha_ingreso
+                                )
+                                VALUES
+                                (
+                                    @Animal,
+                                    @Refugio,
+                                    CONVERT(date, GETDATE())
+                                )";
+
+                                    using (SqlCommand cmd = new SqlCommand(relacion, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Animal", a.Id);
+                                        cmd.Parameters.AddWithValue("@Refugio", a.ShelterId);
+
+                                        cmd.ExecuteNonQuery();
+                                    }
+                                }
+
+                                trans.Commit();
+                            }
+                            catch
+                            {
+                                trans.Rollback();
+                                throw;
+                            }
+                        }
+                    }
+
+                    MessageBox.Show(
+                        "¡Animal registrado correctamente en SQL Server!",
+                        "PATITAS",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    Navigate("Animales");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Error al registrar el animal:\n" + ex.Message,
+                        "PATITAS",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                }
             }
+
             else
             {
-                ShowAnimalDetail(a);
+                try
+                {
+                    using (SqlConnection con = Conexion.ObtenerConexion())
+                    {
+                        using (SqlTransaction trans = con.BeginTransaction())
+                        {
+                            try
+                            {
+                                // 1. Actualizar los datos del animal
+                                string actualizarAnimal = @"
+                        UPDATE dbo.ANIMAL
+                        SET
+                            Nombre = @Nombre,
+                            Especie = @Especie,
+                            Raza = @Raza,
+                            Sexo = @Sexo,
+                            Edad_aproximada = @Edad,
+                            Color = @Color,
+                            Fecha_rescate = @Fecha,
+                            Estado_actual = @Estado,
+                            Fotografia = @Foto
+                        WHERE Id_animal = @Id";
+
+                                using (SqlCommand cmd = new SqlCommand(
+                                    actualizarAnimal, con, trans))
+                                {
+                                    cmd.Parameters.AddWithValue("@Id", a.Id);
+                                    cmd.Parameters.AddWithValue("@Nombre", a.Name);
+                                    cmd.Parameters.AddWithValue("@Especie", a.Group);
+
+                                    cmd.Parameters.AddWithValue("@Raza",
+                                        string.IsNullOrWhiteSpace(a.Breed)
+                                            ? (object)DBNull.Value : a.Breed);
+
+                                    cmd.Parameters.AddWithValue("@Sexo", a.Sex);
+
+                                    cmd.Parameters.AddWithValue("@Edad",
+                                        string.IsNullOrWhiteSpace(fields[4].Value)
+                                            ? (object)DBNull.Value : a.Age);
+
+                                    cmd.Parameters.AddWithValue("@Color",
+                                        string.IsNullOrWhiteSpace(a.Color)
+                                            ? (object)DBNull.Value : a.Color);
+
+                                    cmd.Parameters.AddWithValue("@Fecha", a.RescueDate);
+                                    cmd.Parameters.AddWithValue("@Estado", a.Status);
+
+                                    cmd.Parameters.AddWithValue("@Foto",
+                                        string.IsNullOrWhiteSpace(a.Photo)
+                                            ? (object)DBNull.Value : a.Photo);
+
+                                    int filas = cmd.ExecuteNonQuery();
+
+                                    if (filas == 0)
+                                        throw new Exception("No se encontró el animal.");
+                                }
+
+                                // 2. Actualizar la relación con el refugio
+                                string actualizarRefugio;
+
+                                if (a.ShelterId > 0)
+                                {
+                                    actualizarRefugio = @"
+                            IF EXISTS (
+                                SELECT 1
+                                FROM dbo.ANIMAL_REFUGIO
+                                WHERE Id_animal = @Animal
+                                  AND Fecha_salida IS NULL
+                            )
+                            BEGIN
+                                UPDATE dbo.ANIMAL_REFUGIO
+                                SET Id_refugio = @Refugio
+                                WHERE Id_animal = @Animal
+                                  AND Fecha_salida IS NULL;
+                            END
+                            ELSE
+                            BEGIN
+                                INSERT INTO dbo.ANIMAL_REFUGIO
+                                (Id_animal, Id_refugio, Fecha_ingreso)
+                                VALUES
+                                (@Animal, @Refugio, CONVERT(date, GETDATE()));
+                            END";
+
+                                    using (SqlCommand cmd = new SqlCommand(
+                                        actualizarRefugio, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Animal", a.Id);
+                                        cmd.Parameters.AddWithValue("@Refugio", a.ShelterId);
+                                        cmd.ExecuteNonQuery();
+                                    }
+                                }
+                                else
+                                {
+                                    string cerrarRefugio = @"
+                            UPDATE dbo.ANIMAL_REFUGIO
+                            SET Fecha_salida = CONVERT(date, GETDATE())
+                            WHERE Id_animal = @Animal
+                              AND Fecha_salida IS NULL";
+
+                                    using (SqlCommand cmd = new SqlCommand(
+                                        cerrarRefugio, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Animal", a.Id);
+                                        cmd.ExecuteNonQuery();
+                                    }
+                                }
+
+                                trans.Commit();
+                            }
+                            catch
+                            {
+                                trans.Rollback();
+                                throw;
+                            }
+                        }
+                    }
+
+                    MessageBox.Show(
+                        "Animal actualizado correctamente en SQL Server.",
+                        "PATITAS",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    Navigate("Animales");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Error al actualizar el animal:\n" + ex.Message,
+                        "PATITAS",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                }
             }
+
         }
 
         // ------------------------------------------------------------------
         // Refugios
         // ------------------------------------------------------------------
+
         private void ShowShelters()
         {
-            ShowGridPage("Refugios", "Refugios y albergues registrados", "+ Registrar refugio", () =>
-            {
-                var f = new List<Field>
+            CargarRefugiosDesdeBD();
+
+            ShowGridPage(
+                "Refugios",
+                "Refugios y albergues registrados",
+                "+ Registrar refugio",
+                () =>
                 {
-                    new Field { Label = "Nombre del refugio", Required = true },
-                    new Field { Label = "Dirección" },
-                    new Field { Label = "Responsable" },
-                    new Field { Label = "Teléfono" }
-                };
-                if (!Ask("Registrar refugio", f)) return;
-                shelters.Add(new Shelter { Id = NextId(shelters, x => x.Id), Name = f[0].Value, Address = f[1].Value, Responsible = f[2].Value, Phone = f[3].Value });
-                Navigate(currentPage);
-            },
-            shelters.Select(s => new
-            {
-                Id = s.Id,
-                Refugio = s.Name,
-                Dirección = s.Address,
-                Responsable = s.Responsible,
-                Teléfono = s.Phone,
-                Animales = animals.Count(a => a.ShelterId == s.Id)
-            }).ToList());
+                    var f = new List<Field>
+                    {
+                new Field { Label = "Nombre del refugio", Required = true },
+                new Field { Label = "Dirección" },
+                new Field { Label = "Responsable" },
+                new Field { Label = "Teléfono" }
+                    };
+
+                    if (!Ask("Registrar refugio", f)) return;
+
+                    try
+                    {
+                        using (SqlConnection con = Conexion.ObtenerConexion())
+                        {
+                            string consulta = @"
+                        INSERT INTO dbo.REFUGIO
+                        (Nombre, Direccion, Responsable, Telefono)
+                        VALUES
+                        (@Nombre, @Direccion, @Responsable, @Telefono)";
+
+                            using (SqlCommand cmd = new SqlCommand(consulta, con))
+                            {
+                                cmd.Parameters.AddWithValue("@Nombre", f[0].Value);
+
+                                cmd.Parameters.AddWithValue("@Direccion",
+                                    string.IsNullOrWhiteSpace(f[1].Value)
+                                    ? (object)DBNull.Value : f[1].Value);
+
+                                cmd.Parameters.AddWithValue("@Responsable",
+                                    string.IsNullOrWhiteSpace(f[2].Value)
+                                    ? (object)DBNull.Value : f[2].Value);
+
+                                cmd.Parameters.AddWithValue("@Telefono",
+                                    string.IsNullOrWhiteSpace(f[3].Value)
+                                    ? (object)DBNull.Value : f[3].Value);
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        MessageBox.Show(
+                            "Refugio registrado correctamente.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+
+                        CargarRefugiosDesdeBD();
+                        Navigate(currentPage);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "Error al registrar el refugio:\n" + ex.Message,
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                },
+                shelters.Select(s => new
+                {
+                    Id = s.Id,
+                    Refugio = s.Name,
+                    Dirección = s.Address,
+                    Responsable = s.Responsible,
+                    Teléfono = s.Phone,
+                    Animales = ObtenerCantidadAnimalesRefugio(s.Id)
+                }).ToList()
+            );
         }
+
+        private void CargarRefugiosDesdeBD()
+        {
+            shelters.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT Id_refugio, Nombre, Direccion,
+                       Responsable, Telefono
+                FROM dbo.REFUGIO";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Shelter s = new Shelter();
+
+                            s.Id = Convert.ToInt32(reader["Id_refugio"]);
+                            s.Name = reader["Nombre"].ToString();
+                            s.Address = reader["Direccion"] == DBNull.Value
+                                ? "" : reader["Direccion"].ToString();
+                            s.Responsible = reader["Responsable"] == DBNull.Value
+                                ? "" : reader["Responsable"].ToString();
+                            s.Phone = reader["Telefono"] == DBNull.Value
+                                ? "" : reader["Telefono"].ToString();
+
+                            shelters.Add(s);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar los refugios:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        private int ObtenerCantidadAnimalesRefugio(int idRefugio)
+        {
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT COUNT(*)
+                FROM dbo.ANIMAL_REFUGIO
+                WHERE Id_refugio = @Id
+                AND Fecha_salida IS NULL";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    {
+                        cmd.Parameters.AddWithValue("@Id", idRefugio);
+
+                        return Convert.ToInt32(cmd.ExecuteScalar());
+                    }
+                }
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+
+
 
         // ------------------------------------------------------------------
         // Adoptantes y adopciones
         // ------------------------------------------------------------------
+
         private void ShowAdopters()
         {
+            CargarAdoptantesDesdeBD();
+
             ShowGridPage("Adoptantes", "Personas registradas para adoptar", "+ Registrar adoptante", () =>
             {
                 var f = new List<Field>
-                {
-                    new Field { Label = "Nombres", Required = true },
-                    new Field { Label = "Apellidos", Required = true },
-                    new Field { Label = "Teléfono" },
-                    new Field { Label = "Correo electrónico" }
-                };
+        {
+            new Field { Label = "Nombres", Required = true },
+            new Field { Label = "Apellidos", Required = true },
+            new Field { Label = "Teléfono" },
+            new Field { Label = "Correo electrónico" }
+        };
+
                 if (!Ask("Registrar adoptante", f)) return;
-                adopters.Add(new Adopter { Id = NextId(adopters, x => x.Id), Name = f[0].Value, LastName = f[1].Value, Phone = f[2].Value, Email = f[3].Value });
-                Navigate(currentPage);
+
+                try
+                {
+                    using (SqlConnection con = Conexion.ObtenerConexion())
+                    {
+                        string consulta = @"
+                    INSERT INTO dbo.ADOPTANTE
+                    (Nombre, Apellido, Telefono, Correo, Fecha_registro)
+                    VALUES
+                    (@Nombre, @Apellido, @Telefono, @Correo, CONVERT(date, GETDATE()))";
+
+                        using (SqlCommand cmd = new SqlCommand(consulta, con))
+                        {
+                            cmd.Parameters.AddWithValue("@Nombre", f[0].Value);
+                            cmd.Parameters.AddWithValue("@Apellido", f[1].Value);
+
+                            cmd.Parameters.AddWithValue("@Telefono",
+                                string.IsNullOrWhiteSpace(f[2].Value)
+                                ? (object)DBNull.Value : f[2].Value);
+
+                            cmd.Parameters.AddWithValue("@Correo",
+                                string.IsNullOrWhiteSpace(f[3].Value)
+                                ? (object)DBNull.Value : f[3].Value);
+
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+
+                    MessageBox.Show("Adoptante registrado correctamente en la base de datos.");
+
+                    CargarAdoptantesDesdeBD();
+                    Navigate("Adoptantes");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Error al registrar el adoptante:\n" + ex.Message,
+                        "PATITAS",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                }
             },
-            adopters.Select(a => new { Id = a.Id, Nombres = a.Name, Apellidos = a.LastName, Teléfono = a.Phone, Correo = a.Email }).ToList());
+            adopters.Select(a => new
+            {
+                Id = a.Id,
+                Nombres = a.Name,
+                Apellidos = a.LastName,
+                Teléfono = a.Phone,
+                Correo = a.Email
+            }).ToList());
         }
+
+        private void CargarAdoptantesDesdeBD()
+        {
+            adopters.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT Id_adoptante, Nombre, Apellido, Telefono, Correo
+                FROM dbo.ADOPTANTE";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Adopter a = new Adopter();
+
+                            a.Id = Convert.ToInt32(reader["Id_adoptante"]);
+                            a.Name = reader["Nombre"].ToString();
+                            a.LastName = reader["Apellido"].ToString();
+
+                            a.Phone = reader["Telefono"] == DBNull.Value
+                                ? ""
+                                : reader["Telefono"].ToString();
+
+                            a.Email = reader["Correo"] == DBNull.Value
+                                ? ""
+                                : reader["Correo"].ToString();
+
+                            adopters.Add(a);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar los adoptantes:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+
+
 
         private void ShowAdoptions()
         {
-            ShowGridPage("Adopciones", "Historial de animales entregados en adopción", "+ Registrar adopción", () =>
-            {
-                var available = animals.Where(a => a.Status != "Adoptado").Select(a => a.Id + " - " + a.Name).ToArray();
-                var people = adopters.Select(a => a.Id + " - " + a.Name + " " + a.LastName).ToArray();
-                if (available.Length == 0 || people.Length == 0)
+            CargarAnimalesDesdeBD();
+            CargarAdoptantesDesdeBD();
+            CargarAdopcionesDesdeBD();
+
+            ShowGridPage(
+                "Adopciones",
+                "Historial de animales entregados en adopción",
+                "+ Registrar adopción",
+                () =>
                 {
-                    MessageBox.Show("Necesitas al menos un animal disponible y un adoptante registrado.", "PET CARE", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
+                    var available = animals
+                        .Where(a => a.Status != "Adoptado")
+                        .Select(a => a.Id + " - " + a.Name)
+                        .ToArray();
+
+                    var people = adopters
+                        .Select(a => a.Id + " - " + a.Name + " " + a.LastName)
+                        .ToArray();
+
+                    if (available.Length == 0 || people.Length == 0)
+                    {
+                        MessageBox.Show(
+                            "Necesitas al menos un animal disponible y un adoptante registrado.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        return;
+                    }
+
+                    var f = new List<Field>
+                    {
+                new Field { Label = "Animal", Options = available },
+                new Field { Label = "Adoptante", Options = people },
+                new Field
+                {
+                    Label = "Fecha de adopción",
+                    IsDate = true,
+                    Value = DateTime.Today.ToString("yyyy-MM-dd")
                 }
-                var f = new List<Field>
+                    };
+
+                    if (!Ask("Registrar adopción", f)) return;
+
+                    try
+                    {
+                        int animalId = ParseId(f[0].Value);
+                        int adoptanteId = ParseId(f[1].Value);
+                        DateTime fecha = DateTime.Parse(f[2].Value);
+
+                        using (SqlConnection con = Conexion.ObtenerConexion())
+                        {
+                            using (SqlTransaction trans = con.BeginTransaction())
+                            {
+                                try
+                                {
+                                    // Guardar la adopción
+                                    string insertar = @"
+                                INSERT INTO dbo.ADOPCION
+                                (
+                                    Id_animal,
+                                    Id_adoptante,
+                                    Fecha_adopcion,
+                                    Estado_adopcion,
+                                    Observaciones
+                                )
+                                VALUES
+                                (
+                                    @Animal,
+                                    @Adoptante,
+                                    @Fecha,
+                                    'Adoptada',
+                                    NULL
+                                )";
+
+                                    using (SqlCommand cmd = new SqlCommand(insertar, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Animal", animalId);
+                                        cmd.Parameters.AddWithValue("@Adoptante", adoptanteId);
+                                        cmd.Parameters.AddWithValue("@Fecha", fecha);
+
+                                        cmd.ExecuteNonQuery();
+                                    }
+
+                                    // Actualizar el estado del animal
+                                    string actualizar = @"
+                                UPDATE dbo.ANIMAL
+                                SET Estado_actual = 'Adoptado'
+                                WHERE Id_animal = @Animal";
+
+                                    using (SqlCommand cmd = new SqlCommand(actualizar, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Animal", animalId);
+
+                                        int filas = cmd.ExecuteNonQuery();
+
+                                        if (filas == 0)
+                                        {
+                                            throw new Exception("No se encontró el animal seleccionado.");
+                                        }
+                                    }
+
+                                    // Confirmar ambas operaciones
+                                    trans.Commit();
+                                }
+                                catch
+                                {
+                                    trans.Rollback();
+                                    throw;
+                                }
+                            }
+                        }
+
+                        MessageBox.Show(
+                            "¡Adopción registrada correctamente!",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+
+                        Navigate("Adopciones");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "Error al registrar la adopción:\n" + ex.Message,
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                },
+                adoptions.Select(ad =>
                 {
-                    new Field { Label = "Animal", Options = available },
-                    new Field { Label = "Adoptante", Options = people },
-                    new Field { Label = "Fecha de adopción", IsDate = true, Value = DateTime.Today.ToString("yyyy-MM-dd") }
-                };
-                if (!Ask("Registrar adopción", f)) return;
-                int animalId = ParseId(f[0].Value);
-                adoptions.Add(new Adoption { Id = NextId(adoptions, x => x.Id), AnimalId = animalId, AdopterId = ParseId(f[1].Value), Date = DateTime.Parse(f[2].Value) });
-                Animal an = animals.FirstOrDefault(x => x.Id == animalId);
-                if (an != null) an.Status = "Adoptado";
-                Navigate(currentPage);
-            },
-            adoptions.Select(ad =>
-            {
-                Adopter p = adopters.FirstOrDefault(x => x.Id == ad.AdopterId);
-                return new { Id = ad.Id, Animal = AnimalName(ad.AnimalId), Adoptante = p == null ? "—" : p.Name + " " + p.LastName, Fecha = ad.Date.ToShortDateString() };
-            }).ToList());
+                    Adopter p = adopters.FirstOrDefault(x => x.Id == ad.AdopterId);
+
+                    return new
+                    {
+                        Id = ad.Id,
+                        Animal = AnimalName(ad.AnimalId),
+                        Adoptante = p == null
+                            ? "—"
+                            : p.Name + " " + p.LastName,
+                        Fecha = ad.Date.ToShortDateString()
+                    };
+                }).ToList()
+            );
         }
+
+
+        private void CargarAdopcionesDesdeBD()
+        {
+            adoptions.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT
+                    Id_adopcion,
+                    Id_animal,
+                    Id_adoptante,
+                    Fecha_adopcion
+                FROM dbo.ADOPCION";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Adoption ad = new Adoption();
+
+                            ad.Id = Convert.ToInt32(reader["Id_adopcion"]);
+                            ad.AnimalId = Convert.ToInt32(reader["Id_animal"]);
+                            ad.AdopterId = Convert.ToInt32(reader["Id_adoptante"]);
+                            ad.Date = Convert.ToDateTime(reader["Fecha_adopcion"]);
+
+                            adoptions.Add(ad);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar las adopciones:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
 
         // ------------------------------------------------------------------
         // Salud, medicamentos y tratamientos
         // ------------------------------------------------------------------
+
         private void ShowHealth()
         {
-            ShowGridPage("Historial médico", "Consultas y diagnósticos de los animales", "+ Registrar consulta", () =>
-            {
-                if (animals.Count == 0) return;
-                var f = new List<Field>
+            CargarAnimalesDesdeBD();
+            CargarHistorialMedicoDesdeBD();
+
+            ShowGridPage(
+                "Historial médico",
+                "Consultas y diagnósticos de los animales",
+                "+ Registrar consulta",
+                () =>
                 {
-                    new Field { Label = "Animal", Options = animals.Select(a => a.Id + " - " + a.Name).ToArray() },
-                    new Field { Label = "Fecha", IsDate = true, Value = DateTime.Today.ToString("yyyy-MM-dd") },
-                    new Field { Label = "Veterinario", Required = true },
-                    new Field { Label = "Diagnóstico", Required = true },
-                    new Field { Label = "Observaciones" }
-                };
-                if (!Ask("Registrar consulta", f)) return;
-                medicalRecords.Add(new MedicalRecord { Id = NextId(medicalRecords, x => x.Id), AnimalId = ParseId(f[0].Value), Date = DateTime.Parse(f[1].Value), Vet = f[2].Value, Diagnosis = f[3].Value, Notes = f[4].Value });
-                Navigate(currentPage);
-            },
-            medicalRecords.OrderByDescending(r => r.Date).Select(r => new
-            {
-                Id = r.Id,
-                Animal = AnimalName(r.AnimalId),
-                Fecha = r.Date.ToShortDateString(),
-                Veterinario = r.Vet,
-                Diagnóstico = r.Diagnosis,
-                Observaciones = r.Notes
-            }).ToList());
+                    if (animals.Count == 0)
+                    {
+                        MessageBox.Show(
+                            "Primero debes registrar un animal.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        return;
+                    }
+
+                    var f = new List<Field>
+                    {
+                new Field
+                {
+                    Label = "Animal",
+                    Options = animals.Select(a => a.Id + " - " + a.Name).ToArray()
+                },
+                new Field
+                {
+                    Label = "Fecha",
+                    IsDate = true,
+                    Value = DateTime.Today.ToString("yyyy-MM-dd")
+                },
+                new Field { Label = "Veterinario", Required = true },
+                new Field { Label = "Diagnóstico", Required = true },
+                new Field { Label = "Observaciones" }
+                    };
+
+                    if (!Ask("Registrar consulta", f)) return;
+
+                    try
+                    {
+                        int animalId = ParseId(f[0].Value);
+                        DateTime fecha = DateTime.Parse(f[1].Value);
+
+                        using (SqlConnection con = Conexion.ObtenerConexion())
+                        {
+                            string consulta = @"
+                        INSERT INTO dbo.HISTORIAL_MEDICO
+                        (
+                            Id_animal,
+                            Fecha_consulta,
+                            Veterinario,
+                            Diagnostico,
+                            Observaciones
+                        )
+                        VALUES
+                        (
+                            @Animal,
+                            @Fecha,
+                            @Veterinario,
+                            @Diagnostico,
+                            @Observaciones
+                        )";
+
+                            using (SqlCommand cmd = new SqlCommand(consulta, con))
+                            {
+                                cmd.Parameters.AddWithValue("@Animal", animalId);
+                                cmd.Parameters.AddWithValue("@Fecha", fecha);
+                                cmd.Parameters.AddWithValue("@Veterinario", f[2].Value);
+                                cmd.Parameters.AddWithValue("@Diagnostico", f[3].Value);
+
+                                cmd.Parameters.AddWithValue(
+                                    "@Observaciones",
+                                    string.IsNullOrWhiteSpace(f[4].Value)
+                                        ? (object)DBNull.Value
+                                        : f[4].Value
+                                );
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        MessageBox.Show(
+                            "Consulta médica registrada correctamente.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+
+                        Navigate("Salud");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "Error al registrar la consulta:\n" + ex.Message,
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                },
+                medicalRecords.OrderByDescending(r => r.Date).Select(r => new
+                {
+                    Id = r.Id,
+                    Animal = AnimalName(r.AnimalId),
+                    Fecha = r.Date.ToShortDateString(),
+                    Veterinario = r.Vet,
+                    Diagnóstico = r.Diagnosis,
+                    Observaciones = r.Notes
+                }).ToList()
+            );
         }
+
+        private void CargarHistorialMedicoDesdeBD()
+        {
+            medicalRecords.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT
+                    Id_historial_medico,
+                    Id_animal,
+                    Fecha_consulta,
+                    Veterinario,
+                    Diagnostico,
+                    Observaciones
+                FROM dbo.HISTORIAL_MEDICO";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            MedicalRecord registro = new MedicalRecord();
+
+                            registro.Id = Convert.ToInt32(
+                                reader["Id_historial_medico"]
+                            );
+
+                            registro.AnimalId = Convert.ToInt32(
+                                reader["Id_animal"]
+                            );
+
+                            registro.Date = Convert.ToDateTime(
+                                reader["Fecha_consulta"]
+                            );
+
+                            registro.Vet = reader["Veterinario"] == DBNull.Value
+                                ? ""
+                                : reader["Veterinario"].ToString();
+
+                            registro.Diagnosis = reader["Diagnostico"] == DBNull.Value
+                                ? ""
+                                : reader["Diagnostico"].ToString();
+
+                            registro.Notes = reader["Observaciones"] == DBNull.Value
+                                ? ""
+                                : reader["Observaciones"].ToString();
+
+                            medicalRecords.Add(registro);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar el historial médico:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+
+
 
         private void ShowMedicines()
         {
-            ShowGridPage("Medicamentos", "Catálogo de medicamentos disponibles", "+ Registrar medicamento", () =>
-            {
-                var f = new List<Field>
+            CargarMedicamentosDesdeBD();
+
+            ShowGridPage(
+                "Medicamentos",
+                "Catálogo de medicamentos disponibles",
+                "+ Registrar medicamento",
+                () =>
                 {
-                    new Field { Label = "Nombre", Required = true },
-                    new Field { Label = "Presentación" },
-                    new Field { Label = "Unidad de medida" },
-                    new Field { Label = "Stock", Value = "0" },
-                    new Field { Label = "Fecha de vencimiento", IsDate = true, Value = DateTime.Today.AddYears(1).ToString("yyyy-MM-dd") }
-                };
-                if (!Ask("Registrar medicamento", f)) return;
-                int stock;
-                medicines.Add(new Medicine { Id = NextId(medicines, x => x.Id), Name = f[0].Value, Presentation = f[1].Value, Unit = f[2].Value, Stock = int.TryParse(f[3].Value, out stock) ? stock : 0, Expiry = DateTime.Parse(f[4].Value) });
-                Navigate(currentPage);
-            },
-            medicines.Select(m => new { Id = m.Id, Medicamento = m.Name, Presentación = m.Presentation, Unidad = m.Unit, Stock = m.Stock, Vence = m.Expiry.ToShortDateString() }).ToList());
+                    var f = new List<Field>
+                    {
+                new Field { Label = "Nombre", Required = true },
+                new Field { Label = "Presentación" },
+                new Field { Label = "Unidad de medida" },
+                new Field { Label = "Stock", Value = "0" },
+                new Field
+                {
+                    Label = "Fecha de vencimiento",
+                    IsDate = true,
+                    Value = DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")
+                }
+                    };
+
+                    if (!Ask("Registrar medicamento", f)) return;
+
+                    try
+                    {
+                        int stock;
+
+                        if (!int.TryParse(f[3].Value, out stock) || stock < 0)
+                        {
+                            MessageBox.Show("El stock debe ser un número entero igual o mayor que cero.");
+                            return;
+                        }
+
+                        DateTime vencimiento;
+
+                        if (!DateTime.TryParse(f[4].Value, out vencimiento))
+                        {
+                            MessageBox.Show("La fecha de vencimiento no es válida.");
+                            return;
+                        }
+
+                        if (vencimiento.Date < DateTime.Today)
+                        {
+                            MessageBox.Show("La fecha de vencimiento no puede ser anterior a hoy.");
+                            return;
+                        }
+
+                        using (SqlConnection con = Conexion.ObtenerConexion())
+                        {
+                            using (SqlTransaction trans = con.BeginTransaction())
+                            {
+                                try
+                                {
+                                    // 1. Registrar el medicamento
+                                    string insertarMedicamento = @"
+                                INSERT INTO dbo.MEDICAMENTO
+                                (Nombre, Presentacion, Unidad_medida)
+                                VALUES
+                                (@Nombre, @Presentacion, @Unidad);
+
+                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                                    int medicamentoId;
+
+                                    using (SqlCommand cmd = new SqlCommand(
+                                        insertarMedicamento, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Nombre", f[0].Value);
+
+                                        cmd.Parameters.AddWithValue(
+                                            "@Presentacion",
+                                            string.IsNullOrWhiteSpace(f[1].Value)
+                                                ? (object)DBNull.Value : f[1].Value
+                                        );
+
+                                        cmd.Parameters.AddWithValue(
+                                            "@Unidad",
+                                            string.IsNullOrWhiteSpace(f[2].Value)
+                                                ? (object)DBNull.Value : f[2].Value
+                                        );
+
+                                        medicamentoId = Convert.ToInt32(cmd.ExecuteScalar());
+                                    }
+
+                                    // 2. Registrar el lote y su stock
+                                    string insertarLote = @"
+                                INSERT INTO dbo.LOTE_MEDICAMENTO
+                                (
+                                    Id_medicamento,
+                                    Donante,
+                                    Fecha_recepcion,
+                                    Fecha_vencimiento,
+                                    Cantidad_recibida,
+                                    Cantidad_disponible
+                                )
+                                VALUES
+                                (
+                                    @IdMedicamento,
+                                    NULL,
+                                    CONVERT(date, GETDATE()),
+                                    @Vencimiento,
+                                    @Stock,
+                                    @Stock
+                                )";
+
+                                    using (SqlCommand cmd = new SqlCommand(
+                                        insertarLote, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@IdMedicamento", medicamentoId);
+                                        cmd.Parameters.AddWithValue("@Vencimiento", vencimiento);
+                                        cmd.Parameters.AddWithValue("@Stock", stock);
+
+                                        cmd.ExecuteNonQuery();
+                                    }
+
+                                    trans.Commit();
+                                }
+                                catch
+                                {
+                                    trans.Rollback();
+                                    throw;
+                                }
+                            }
+                        }
+
+                        MessageBox.Show(
+                            "Medicamento registrado correctamente.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+
+                        Navigate("Medicamentos");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "Error al registrar el medicamento:\n" + ex.Message,
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                },
+                medicines.Select(m => new
+                {
+                    Id = m.Id,
+                    Medicamento = m.Name,
+                    Presentación = m.Presentation,
+                    Unidad = m.Unit,
+                    Stock = m.Stock,
+                    Vence = m.Stock == 0 ? "Sin stock" : m.Expiry.ToShortDateString()
+                }).ToList()
+            );
         }
+
+        private void CargarMedicamentosDesdeBD()
+        {
+            medicines.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT
+                    M.Id_medicamento,
+                    M.Nombre,
+                    M.Presentacion,
+                    M.Unidad_medida,
+                    ISNULL(SUM(L.Cantidad_disponible), 0) AS Stock,
+                    MIN(
+                        CASE
+                            WHEN L.Cantidad_disponible > 0
+                            THEN L.Fecha_vencimiento
+                        END
+                    ) AS Fecha_vencimiento
+                FROM dbo.MEDICAMENTO M
+                LEFT JOIN dbo.LOTE_MEDICAMENTO L
+                    ON M.Id_medicamento = L.Id_medicamento
+                GROUP BY
+                    M.Id_medicamento,
+                    M.Nombre,
+                    M.Presentacion,
+                    M.Unidad_medida
+                ORDER BY M.Nombre";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Medicine m = new Medicine();
+
+                            m.Id = Convert.ToInt32(reader["Id_medicamento"]);
+                            m.Name = reader["Nombre"].ToString();
+
+                            m.Presentation = reader["Presentacion"] == DBNull.Value
+                                ? ""
+                                : reader["Presentacion"].ToString();
+
+                            m.Unit = reader["Unidad_medida"] == DBNull.Value
+                                ? ""
+                                : reader["Unidad_medida"].ToString();
+
+                            m.Stock = Convert.ToInt32(reader["Stock"]);
+
+                            m.Expiry = reader["Fecha_vencimiento"] == DBNull.Value
+                                ? DateTime.Today
+                                : Convert.ToDateTime(reader["Fecha_vencimiento"]);
+
+                            medicines.Add(m);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar los medicamentos:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+
+
 
         private void ShowTreatments()
         {
-            ShowGridPage("Tratamientos", "Tratamientos activos y su seguimiento", "+ Registrar tratamiento", () =>
+            CargarAnimalesDesdeBD();
+            CargarTratamientosDesdeBD();
+
+            // Obtener historiales médicos disponibles
+            List<string> historiales = new List<string>();
+
+            // Obtener lotes de medicamentos disponibles
+            List<string> lotes = new List<string>();
+
+            try
             {
-                if (animals.Count == 0) return;
-                var f = new List<Field>
+                using (SqlConnection con = Conexion.ObtenerConexion())
                 {
-                    new Field { Label = "Animal", Options = animals.Select(a => a.Id + " - " + a.Name).ToArray() },
-                    new Field { Label = "Tratamiento", Required = true },
-                    new Field { Label = "Medicamento", Options = medicines.Select(m => m.Name).ToArray() },
-                    new Field { Label = "Dosis" },
-                    new Field { Label = "Frecuencia" },
-                    new Field { Label = "Duración" }
-                };
-                if (!Ask("Registrar tratamiento", f)) return;
-                treatments.Add(new Treatment { Id = NextId(treatments, x => x.Id), AnimalId = ParseId(f[0].Value), Name = f[1].Value, Medicine = f[2].Value, Dose = f[3].Value, Frequency = f[4].Value, Duration = f[5].Value });
-                Navigate(currentPage);
-            },
-            treatments.Select(t => new
+                    string consultaHistorial = @"
+                SELECT
+                    H.Id_historial_medico,
+                    A.Nombre,
+                    ISNULL(H.Diagnostico, 'Sin diagnóstico') AS Diagnostico
+                FROM dbo.HISTORIAL_MEDICO H
+                INNER JOIN dbo.ANIMAL A
+                    ON H.Id_animal = A.Id_animal
+                ORDER BY H.Fecha_consulta DESC";
+
+                    using (SqlCommand cmd = new SqlCommand(consultaHistorial, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            historiales.Add(
+                                reader["Id_historial_medico"].ToString()
+                                + " - "
+                                + reader["Nombre"].ToString()
+                                + " - "
+                                + reader["Diagnostico"].ToString()
+                            );
+                        }
+                    }
+
+                    string consultaLotes = @"
+                SELECT
+                    L.Id_lote_medicamento,
+                    M.Nombre,
+                    L.Cantidad_disponible,
+                    L.Fecha_vencimiento
+                FROM dbo.LOTE_MEDICAMENTO L
+                INNER JOIN dbo.MEDICAMENTO M
+                    ON L.Id_medicamento = M.Id_medicamento
+                WHERE L.Cantidad_disponible > 0
+                  AND L.Fecha_vencimiento >= CONVERT(date, GETDATE())
+                ORDER BY L.Fecha_vencimiento ASC";
+
+                    using (SqlCommand cmd = new SqlCommand(consultaLotes, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            lotes.Add(
+                                reader["Id_lote_medicamento"].ToString()
+                                + " - "
+                                + reader["Nombre"].ToString()
+                                + " - Stock: "
+                                + reader["Cantidad_disponible"].ToString()
+                                + " - Vence: "
+                                + Convert.ToDateTime(reader["Fecha_vencimiento"]).ToShortDateString()
+                            );
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
             {
-                Id = t.Id,
-                Animal = AnimalName(t.AnimalId),
-                Tratamiento = t.Name,
-                Medicamento = t.Medicine,
-                Dosis = t.Dose,
-                Frecuencia = t.Frequency,
-                Duración = t.Duration
-            }).ToList());
+                MessageBox.Show(
+                    "Error al consultar los historiales y medicamentos:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return;
+            }
+
+            ShowGridPage(
+                "Tratamientos",
+                "Tratamientos activos y su seguimiento",
+                "+ Registrar tratamiento",
+                () =>
+                {
+                    if (historiales.Count == 0)
+                    {
+                        MessageBox.Show(
+                            "Primero debes registrar una consulta médica en el módulo Salud.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        return;
+                    }
+
+                    if (lotes.Count == 0)
+                    {
+                        MessageBox.Show(
+                            "No hay lotes de medicamentos disponibles y vigentes en el inventario.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        return;
+                    }
+
+                    var f = new List<Field>
+                    {
+                new Field
+                {
+                    Label = "Historial médico",
+                    Options = historiales.ToArray()
+                },
+                new Field
+                {
+                    Label = "Nombre del tratamiento",
+                    Required = true
+                },
+                new Field
+                {
+                    Label = "Medicamento y lote",
+                    Options = lotes.ToArray()
+                },
+                new Field { Label = "Dosis" },
+                new Field { Label = "Frecuencia" },
+                new Field { Label = "Duración" },
+                new Field
+                {
+                    Label = "Fecha de inicio",
+                    IsDate = true,
+                    Value = DateTime.Today.ToString("yyyy-MM-dd")
+                }
+                    };
+
+                    if (!Ask("Registrar tratamiento", f)) return;
+
+                    try
+                    {
+                        int historialId = ParseId(f[0].Value);
+                        int loteId = ParseId(f[2].Value);
+                        DateTime fechaInicio = DateTime.Parse(f[6].Value);
+
+                        using (SqlConnection con = Conexion.ObtenerConexion())
+                        {
+                            using (SqlTransaction trans = con.BeginTransaction())
+                            {
+                                try
+                                {
+                                    // 1. Registrar el tratamiento
+                                    string insertarTratamiento = @"
+                                INSERT INTO dbo.TRATAMIENTO
+                                (
+                                    Id_historial_medico,
+                                    Nombre_tratamiento,
+                                    Fecha_inicio,
+                                    Indicaciones
+                                )
+                                VALUES
+                                (
+                                    @Historial,
+                                    @Nombre,
+                                    @Fecha,
+                                    NULL
+                                );
+
+                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                                    int tratamientoId;
+
+                                    using (SqlCommand cmd = new SqlCommand(
+                                        insertarTratamiento, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Historial", historialId);
+                                        cmd.Parameters.AddWithValue("@Nombre", f[1].Value);
+                                        cmd.Parameters.AddWithValue("@Fecha", fechaInicio);
+
+                                        tratamientoId = Convert.ToInt32(cmd.ExecuteScalar());
+                                    }
+
+                                    // 2. Registrar el detalle del tratamiento
+                                    string insertarDetalle = @"
+                                INSERT INTO dbo.DETALLE_TRATAMIENTO
+                                (
+                                    Id_tratamiento,
+                                    Id_lote_medicamento,
+                                    Dosis,
+                                    Frecuencia,
+                                    Duracion
+                                )
+                                VALUES
+                                (
+                                    @Tratamiento,
+                                    @Lote,
+                                    @Dosis,
+                                    @Frecuencia,
+                                    @Duracion
+                                )";
+
+                                    using (SqlCommand cmd = new SqlCommand(
+                                        insertarDetalle, con, trans))
+                                    {
+                                        cmd.Parameters.AddWithValue("@Tratamiento", tratamientoId);
+                                        cmd.Parameters.AddWithValue("@Lote", loteId);
+
+                                        cmd.Parameters.AddWithValue(
+                                            "@Dosis",
+                                            string.IsNullOrWhiteSpace(f[3].Value)
+                                                ? (object)DBNull.Value : f[3].Value
+                                        );
+
+                                        cmd.Parameters.AddWithValue(
+                                            "@Frecuencia",
+                                            string.IsNullOrWhiteSpace(f[4].Value)
+                                                ? (object)DBNull.Value : f[4].Value
+                                        );
+
+                                        cmd.Parameters.AddWithValue(
+                                            "@Duracion",
+                                            string.IsNullOrWhiteSpace(f[5].Value)
+                                                ? (object)DBNull.Value : f[5].Value
+                                        );
+
+                                        cmd.ExecuteNonQuery();
+                                    }
+
+                                    trans.Commit();
+                                }
+                                catch
+                                {
+                                    trans.Rollback();
+                                    throw;
+                                }
+                            }
+                        }
+
+                        MessageBox.Show(
+                            "Tratamiento registrado correctamente.",
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+
+                        Navigate("Tratamientos");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "Error al registrar el tratamiento:\n" + ex.Message,
+                            "PATITAS",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                },
+                treatments.Select(t => new
+                {
+                    Id = t.Id,
+                    Animal = AnimalName(t.AnimalId),
+                    Tratamiento = t.Name,
+                    Medicamento = t.Medicine,
+                    Dosis = t.Dose,
+                    Frecuencia = t.Frequency,
+                    Duración = t.Duration
+                }).ToList()
+            );
         }
+
+
+        private void CargarTratamientosDesdeBD()
+        {
+            treatments.Clear();
+
+            try
+            {
+                using (SqlConnection con = Conexion.ObtenerConexion())
+                {
+                    string consulta = @"
+                SELECT
+                    T.Id_tratamiento,
+                    H.Id_animal,
+                    H.Id_historial_medico,
+                    T.Nombre_tratamiento,
+                    T.Fecha_inicio,
+                    D.Id_lote_medicamento,
+                    M.Nombre AS Medicamento,
+                    D.Dosis,
+                    D.Frecuencia,
+                    D.Duracion
+                FROM dbo.TRATAMIENTO T
+                INNER JOIN dbo.HISTORIAL_MEDICO H
+                    ON T.Id_historial_medico = H.Id_historial_medico
+                LEFT JOIN dbo.DETALLE_TRATAMIENTO D
+                    ON T.Id_tratamiento = D.Id_tratamiento
+                LEFT JOIN dbo.LOTE_MEDICAMENTO L
+                    ON D.Id_lote_medicamento = L.Id_lote_medicamento
+                LEFT JOIN dbo.MEDICAMENTO M
+                    ON L.Id_medicamento = M.Id_medicamento
+                ORDER BY T.Fecha_inicio DESC";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, con))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Treatment t = new Treatment();
+
+                            t.Id = Convert.ToInt32(reader["Id_tratamiento"]);
+                            t.AnimalId = Convert.ToInt32(reader["Id_animal"]);
+                            t.HistorialMedicoId = Convert.ToInt32(
+                                reader["Id_historial_medico"]
+                            );
+
+                            t.Name = reader["Nombre_tratamiento"].ToString();
+
+                            t.StartDate = Convert.ToDateTime(reader["Fecha_inicio"]);
+
+                            t.LoteMedicamentoId = reader["Id_lote_medicamento"] == DBNull.Value
+                                ? 0
+                                : Convert.ToInt32(reader["Id_lote_medicamento"]);
+
+                            t.Medicine = reader["Medicamento"] == DBNull.Value
+                                ? ""
+                                : reader["Medicamento"].ToString();
+
+                            t.Dose = reader["Dosis"] == DBNull.Value
+                                ? ""
+                                : reader["Dosis"].ToString();
+
+                            t.Frequency = reader["Frecuencia"] == DBNull.Value
+                                ? ""
+                                : reader["Frecuencia"].ToString();
+
+                            t.Duration = reader["Duracion"] == DBNull.Value
+                                ? ""
+                                : reader["Duracion"].ToString();
+
+                            treatments.Add(t);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar los tratamientos:\n" + ex.Message,
+                    "PATITAS",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+
 
         private void ShowInventory()
         {
-            ShowGridPage("Inventario", "Control de existencias y vencimientos de medicamentos", null, null,
+            // Actualizar los medicamentos desde SQL Server
+            CargarMedicamentosDesdeBD();
+
+            ShowGridPage(
+                "Inventario",
+                "Control de existencias y vencimientos de medicamentos",
+                null,
+                null,
                 medicines.Select(m => new
                 {
                     Medicamento = m.Name,
                     Stock = m.Stock + " " + m.Unit,
-                    Vence = m.Expiry.ToShortDateString(),
-                    Estado = m.Stock < 15 ? "Stock bajo" : (m.Expiry < DateTime.Today.AddMonths(6) ? "Por vencer" : "Óptimo")
-                }).ToList());
+                    Vence = m.Stock == 0
+                        ? "Sin existencias"
+                        : m.Expiry.ToShortDateString(),
+
+                    Estado = m.Stock == 0
+                        ? "Sin stock"
+                        : m.Stock < 15
+                            ? "Stock bajo"
+                            : m.Expiry < DateTime.Today
+                                ? "Vencido"
+                                : m.Expiry < DateTime.Today.AddMonths(6)
+                                    ? "Por vencer"
+                                    : "Óptimo"
+                }).ToList()
+            );
         }
+
 
         // ------------------------------------------------------------------
         // Estadísticas
@@ -768,6 +2319,14 @@ namespace PATITAS_OFICIAL
             AddLabel(summary, "Resumen", 20, 15, 14, true, Navy);
             AddLabel(summary, "Refugios: " + shelters.Count + "     Adoptantes: " + adopters.Count + "     Adopciones: " + adoptions.Count +
                               "     Consultas: " + medicalRecords.Count + "     Medicamentos: " + medicines.Count, 22, 56, 10, false, Muted);
+        }
+
+        private void btnRegistrarColaborador_Click(object sender, EventArgs e)
+        {
+            using (RegistroColaboradorForm formulario = new RegistroColaboradorForm())
+            {
+                formulario.ShowDialog(this);
+            }
         }
     }
 
@@ -835,14 +2394,29 @@ namespace PATITAS_OFICIAL
         public string Notes { get; set; }
     }
 
+
     public class Treatment
     {
         public int Id { get; set; }
+
         public int AnimalId { get; set; }
+
+        public int HistorialMedicoId { get; set; }
+
+        public int LoteMedicamentoId { get; set; }
+
         public string Name { get; set; }
+
         public string Medicine { get; set; }
+
         public string Dose { get; set; }
+
         public string Frequency { get; set; }
+
         public string Duration { get; set; }
+
+        public DateTime StartDate { get; set; }
+
     }
 }
+

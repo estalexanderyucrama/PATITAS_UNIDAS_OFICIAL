@@ -68,6 +68,7 @@ namespace PATITAS_OFICIAL
             btnAction = new Button();
             lblSubtitle = new Label();
             lblTitle = new Label();
+            btnRegistrarColaborador = new Button();
             pnlSidebar.SuspendLayout();
             pnlContent.SuspendLayout();
             pnlHost.SuspendLayout();
@@ -113,7 +114,7 @@ namespace PATITAS_OFICIAL
             lblFooter.ForeColor = Color.FromArgb(160, 176, 190);
             lblFooter.Location = new Point(24, 805);
             lblFooter.Name = "lblFooter";
-            lblFooter.Size = new Size(149, 40);
+            lblFooter.Size = new Size(118, 30);
             lblFooter.TabIndex = 0;
             lblFooter.Text = "PET CARE © 2026\r\nCuidado responsable";
             // 
@@ -324,7 +325,7 @@ namespace PATITAS_OFICIAL
             lblMenuTitle.ForeColor = Color.FromArgb(150, 168, 185);
             lblMenuTitle.Location = new Point(25, 118);
             lblMenuTitle.Name = "lblMenuTitle";
-            lblMenuTitle.Size = new Size(125, 19);
+            lblMenuTitle.Size = new Size(100, 13);
             lblMenuTitle.TabIndex = 11;
             lblMenuTitle.Text = "MENÚ PRINCIPAL";
             // 
@@ -335,7 +336,7 @@ namespace PATITAS_OFICIAL
             lblBrandSub.ForeColor = Color.FromArgb(180, 195, 208);
             lblBrandSub.Location = new Point(26, 67);
             lblBrandSub.Name = "lblBrandSub";
-            lblBrandSub.Size = new Size(185, 20);
+            lblBrandSub.Size = new Size(146, 15);
             lblBrandSub.TabIndex = 12;
             lblBrandSub.Text = "GESTIÓN DE ALBERGUES";
             // 
@@ -346,7 +347,7 @@ namespace PATITAS_OFICIAL
             lblLogo.ForeColor = Color.White;
             lblLogo.Location = new Point(22, 24);
             lblLogo.Name = "lblLogo";
-            lblLogo.Size = new Size(250, 47);
+            lblLogo.Size = new Size(198, 38);
             lblLogo.TabIndex = 13;
             lblLogo.Text = "🐾  PET CARE";
             // 
@@ -414,7 +415,7 @@ namespace PATITAS_OFICIAL
             lblWelcomeText.ForeColor = Color.FromArgb(112, 125, 140);
             lblWelcomeText.Location = new Point(22, 54);
             lblWelcomeText.Name = "lblWelcomeText";
-            lblWelcomeText.Size = new Size(633, 23);
+            lblWelcomeText.Size = new Size(506, 19);
             lblWelcomeText.TabIndex = 0;
             lblWelcomeText.Text = "Administra animales, refugios, adopciones, salud e inventario desde un solo lugar.";
             // 
@@ -425,7 +426,7 @@ namespace PATITAS_OFICIAL
             lblWelcomeTitle.ForeColor = Color.FromArgb(24, 39, 61);
             lblWelcomeTitle.Location = new Point(20, 17);
             lblWelcomeTitle.Name = "lblWelcomeTitle";
-            lblWelcomeTitle.Size = new Size(287, 35);
+            lblWelcomeTitle.Size = new Size(232, 28);
             lblWelcomeTitle.TabIndex = 1;
             lblWelcomeTitle.Text = "Bienvenido a PET CARE";
             // 
@@ -454,7 +455,7 @@ namespace PATITAS_OFICIAL
             lblRecentTitle.ForeColor = Color.FromArgb(24, 39, 61);
             lblRecentTitle.Location = new Point(20, 18);
             lblRecentTitle.Name = "lblRecentTitle";
-            lblRecentTitle.Size = new Size(426, 32);
+            lblRecentTitle.Size = new Size(329, 25);
             lblRecentTitle.TabIndex = 1;
             lblRecentTitle.Text = "Animales registrados recientemente";
             // 
@@ -483,7 +484,7 @@ namespace PATITAS_OFICIAL
             lblSheltersTitle.ForeColor = Color.FromArgb(24, 39, 61);
             lblSheltersTitle.Location = new Point(20, 18);
             lblSheltersTitle.Name = "lblSheltersTitle";
-            lblSheltersTitle.Size = new Size(257, 32);
+            lblSheltersTitle.Size = new Size(200, 25);
             lblSheltersTitle.TabIndex = 1;
             lblSheltersTitle.Text = "Animales por refugio";
             // 
@@ -506,7 +507,7 @@ namespace PATITAS_OFICIAL
             lblRecValue.ForeColor = Color.FromArgb(24, 39, 61);
             lblRecValue.Location = new Point(66, 45);
             lblRecValue.Name = "lblRecValue";
-            lblRecValue.Size = new Size(49, 57);
+            lblRecValue.Size = new Size(40, 46);
             lblRecValue.TabIndex = 0;
             lblRecValue.Text = "1";
             // 
@@ -517,7 +518,7 @@ namespace PATITAS_OFICIAL
             lblRecTitle.ForeColor = Color.FromArgb(112, 125, 140);
             lblRecTitle.Location = new Point(68, 20);
             lblRecTitle.Name = "lblRecTitle";
-            lblRecTitle.Size = new Size(136, 19);
+            lblRecTitle.Size = new Size(108, 13);
             lblRecTitle.TabIndex = 1;
             lblRecTitle.Text = "EN RECUPERACIÓN";
             // 
@@ -528,7 +529,7 @@ namespace PATITAS_OFICIAL
             lblRecIcon.ForeColor = Color.FromArgb(0, 166, 155);
             lblRecIcon.Location = new Point(16, 19);
             lblRecIcon.Name = "lblRecIcon";
-            lblRecIcon.Size = new Size(51, 47);
+            lblRecIcon.Size = new Size(42, 38);
             lblRecIcon.TabIndex = 2;
             lblRecIcon.Text = "✚";
             // 
@@ -551,7 +552,7 @@ namespace PATITAS_OFICIAL
             lblAdopValue.ForeColor = Color.FromArgb(24, 39, 61);
             lblAdopValue.Location = new Point(66, 45);
             lblAdopValue.Name = "lblAdopValue";
-            lblAdopValue.Size = new Size(49, 57);
+            lblAdopValue.Size = new Size(40, 46);
             lblAdopValue.TabIndex = 0;
             lblAdopValue.Text = "1";
             // 
@@ -562,7 +563,7 @@ namespace PATITAS_OFICIAL
             lblAdopTitle.ForeColor = Color.FromArgb(112, 125, 140);
             lblAdopTitle.Location = new Point(68, 20);
             lblAdopTitle.Name = "lblAdopTitle";
-            lblAdopTitle.Size = new Size(95, 19);
+            lblAdopTitle.Size = new Size(73, 13);
             lblAdopTitle.TabIndex = 1;
             lblAdopTitle.Text = "ADOPTADOS";
             // 
@@ -573,7 +574,7 @@ namespace PATITAS_OFICIAL
             lblAdopIcon.ForeColor = Color.FromArgb(0, 166, 155);
             lblAdopIcon.Location = new Point(16, 19);
             lblAdopIcon.Name = "lblAdopIcon";
-            lblAdopIcon.Size = new Size(52, 47);
+            lblAdopIcon.Size = new Size(43, 38);
             lblAdopIcon.TabIndex = 2;
             lblAdopIcon.Text = "⌂";
             // 
@@ -596,7 +597,7 @@ namespace PATITAS_OFICIAL
             lblDispValue.ForeColor = Color.FromArgb(24, 39, 61);
             lblDispValue.Location = new Point(66, 45);
             lblDispValue.Name = "lblDispValue";
-            lblDispValue.Size = new Size(49, 57);
+            lblDispValue.Size = new Size(40, 46);
             lblDispValue.TabIndex = 0;
             lblDispValue.Text = "2";
             // 
@@ -607,7 +608,7 @@ namespace PATITAS_OFICIAL
             lblDispTitle.ForeColor = Color.FromArgb(112, 125, 140);
             lblDispTitle.Location = new Point(68, 20);
             lblDispTitle.Name = "lblDispTitle";
-            lblDispTitle.Size = new Size(97, 19);
+            lblDispTitle.Size = new Size(76, 13);
             lblDispTitle.TabIndex = 1;
             lblDispTitle.Text = "DISPONIBLES";
             // 
@@ -618,7 +619,7 @@ namespace PATITAS_OFICIAL
             lblDispIcon.ForeColor = Color.FromArgb(0, 166, 155);
             lblDispIcon.Location = new Point(16, 19);
             lblDispIcon.Name = "lblDispIcon";
-            lblDispIcon.Size = new Size(44, 47);
+            lblDispIcon.Size = new Size(36, 38);
             lblDispIcon.TabIndex = 2;
             lblDispIcon.Text = "♥";
             // 
@@ -641,7 +642,7 @@ namespace PATITAS_OFICIAL
             lblTotalValue.ForeColor = Color.FromArgb(24, 39, 61);
             lblTotalValue.Location = new Point(66, 45);
             lblTotalValue.Name = "lblTotalValue";
-            lblTotalValue.Size = new Size(49, 57);
+            lblTotalValue.Size = new Size(40, 46);
             lblTotalValue.TabIndex = 0;
             lblTotalValue.Text = "4";
             // 
@@ -652,7 +653,7 @@ namespace PATITAS_OFICIAL
             lblTotalTitle.ForeColor = Color.FromArgb(112, 125, 140);
             lblTotalTitle.Location = new Point(68, 20);
             lblTotalTitle.Name = "lblTotalTitle";
-            lblTotalTitle.Size = new Size(145, 19);
+            lblTotalTitle.Size = new Size(117, 13);
             lblTotalTitle.TabIndex = 1;
             lblTotalTitle.Text = "TOTAL DE ANIMALES";
             // 
@@ -663,13 +664,14 @@ namespace PATITAS_OFICIAL
             lblTotalIcon.ForeColor = Color.FromArgb(0, 166, 155);
             lblTotalIcon.Location = new Point(16, 19);
             lblTotalIcon.Name = "lblTotalIcon";
-            lblTotalIcon.Size = new Size(69, 47);
+            lblTotalIcon.Size = new Size(56, 38);
             lblTotalIcon.TabIndex = 2;
             lblTotalIcon.Text = "🐾";
             // 
             // pnlHeader
             // 
             pnlHeader.BackColor = Color.Transparent;
+            pnlHeader.Controls.Add(btnRegistrarColaborador);
             pnlHeader.Controls.Add(btnAction);
             pnlHeader.Controls.Add(lblSubtitle);
             pnlHeader.Controls.Add(lblTitle);
@@ -704,7 +706,7 @@ namespace PATITAS_OFICIAL
             lblSubtitle.ForeColor = Color.FromArgb(112, 125, 140);
             lblSubtitle.Location = new Point(4, 46);
             lblSubtitle.Name = "lblSubtitle";
-            lblSubtitle.Size = new Size(358, 21);
+            lblSubtitle.Size = new Size(303, 17);
             lblSubtitle.TabIndex = 1;
             lblSubtitle.Text = "Resumen general del albergue y actividad reciente";
             // 
@@ -715,9 +717,21 @@ namespace PATITAS_OFICIAL
             lblTitle.ForeColor = Color.FromArgb(24, 39, 61);
             lblTitle.Location = new Point(0, 0);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(322, 52);
+            lblTitle.Size = new Size(257, 42);
             lblTitle.TabIndex = 2;
             lblTitle.Text = "Panel de control";
+            // 
+            // btnRegistrarColaborador
+            // 
+            btnRegistrarColaborador.FlatStyle = FlatStyle.Flat;
+            btnRegistrarColaborador.ForeColor = Color.Black;
+            btnRegistrarColaborador.Location = new Point(722, 7);
+            btnRegistrarColaborador.Name = "btnRegistrarColaborador";
+            btnRegistrarColaborador.Size = new Size(122, 40);
+            btnRegistrarColaborador.TabIndex = 3;
+            btnRegistrarColaborador.Text = "Colaboradores";
+            btnRegistrarColaborador.UseVisualStyleBackColor = true;
+            btnRegistrarColaborador.Click += btnRegistrarColaborador_Click;
             // 
             // Form1
             // 
@@ -805,5 +819,6 @@ namespace PATITAS_OFICIAL
         private Panel pnlWelcome;
         private Label lblWelcomeTitle;
         private Label lblWelcomeText;
+        private Button btnRegistrarColaborador;
     }
 }
