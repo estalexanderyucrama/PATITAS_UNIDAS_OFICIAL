@@ -109,20 +109,17 @@ namespace PATITAS_OFICIAL
             rolActual = rol;
 
             Navigate("Dashboard");
-
-            AplicarPermisosPorRol();
         }
         private void AplicarPermisosPorRol()
         {
-            // El colaborador no puede entrar al módulo de estadísticas.
-            // Los botones se identifican mediante su propiedad Tag en el diseñador.
-            foreach (Control control in pnlSidebar.Controls)
-            {
-                if (control is Button boton && Convert.ToString(boton.Tag) == "Estadísticas")
-                {
-                    boton.Visible = rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase);
-                }
-            }
+            bool esAdministrador = rolActual.Equals(
+                "Administrador",
+                StringComparison.OrdinalIgnoreCase
+            );
+
+            // Solo el administrador puede ver estas opciones.
+            btnEstadisticas.Visible = esAdministrador;
+            btnRegistrarColaborador.Visible = esAdministrador;
         }
 
         // ------------------------------------------------------------------
@@ -2376,6 +2373,18 @@ namespace PATITAS_OFICIAL
 
         private void btnRegistrarColaborador_Click(object sender, EventArgs e)
         {
+            if (!rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    "Solo el administrador puede registrar nuevos colaboradores.",
+                    "Acceso restringido",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
             using (RegistroColaboradorForm formulario = new RegistroColaboradorForm())
             {
                 formulario.ShowDialog(this);
@@ -2510,7 +2519,29 @@ namespace PATITAS_OFICIAL
 
             public DateTime StartDate { get; set; }
 
+        public class Treatment
+        {
+            public int Id { get; set; }
+
+            public int AnimalId { get; set; }
+
+            public int HistorialMedicoId { get; set; }
+
+            public int LoteMedicamentoId { get; set; }
+
+            public string Name { get; set; }
+
+            public string Medicine { get; set; }
+
+            public string Dose { get; set; }
+
+            public string Frequency { get; set; }
+
+            public string Duration { get; set; }
+
+            public DateTime StartDate { get; set; }
+
         }
     }
-}
 
+}
