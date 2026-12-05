@@ -116,7 +116,7 @@ namespace PATITAS_OFICIAL
             lblFooter.Name = "lblFooter";
             lblFooter.Size = new Size(118, 30);
             lblFooter.TabIndex = 0;
-            lblFooter.Text = "PET CARE © 2026\r\nCuidado responsable";
+            lblFooter.Text = "PATITAS UNIDAS © 2026\r\nCuidado responsable";
             // 
             // btnEstadisticas
             // 
@@ -349,7 +349,7 @@ namespace PATITAS_OFICIAL
             lblLogo.Name = "lblLogo";
             lblLogo.Size = new Size(198, 38);
             lblLogo.TabIndex = 13;
-            lblLogo.Text = "🐾  PET CARE";
+            lblLogo.Text = "🐾  PATITAS UNIDAS";
             // 
             // pnlContent
             // 
@@ -428,7 +428,7 @@ namespace PATITAS_OFICIAL
             lblWelcomeTitle.Name = "lblWelcomeTitle";
             lblWelcomeTitle.Size = new Size(232, 28);
             lblWelcomeTitle.TabIndex = 1;
-            lblWelcomeTitle.Text = "Bienvenido a PET CARE";
+            lblWelcomeTitle.Text = "Bienvenido a PATITAS UNIDAS";
             // 
             // pnlRecent
             // 
@@ -744,7 +744,7 @@ namespace PATITAS_OFICIAL
             MinimumSize = new Size(1120, 720);
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "PET CARE | Sistema de gestión de albergues";
+            Text = "PATITAS UNIDAS | Sistema de gestión de albergues";
             pnlSidebar.ResumeLayout(false);
             pnlSidebar.PerformLayout();
             pnlContent.ResumeLayout(false);
