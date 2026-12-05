@@ -2391,68 +2391,45 @@ namespace PATITAS_OFICIAL
             }
         }
 
-        // ----------------------------------------------------------------------
-        // Modelos
-        // ----------------------------------------------------------------------
-        public class Animal
+        private void btnEliminar_Click(object sender, EventArgs e)
         {
-            public int Id { get; set; }
-            public string Name { get; set; }
-            public string Group { get; set; }
-            public string Breed { get; set; }
-            public string Sex { get; set; }
-            public int Age { get; set; }
-            public string Color { get; set; }
-            public string Status { get; set; }
-            public int ShelterId { get; set; }
-            public DateTime RescueDate { get; set; }
-            public string Photo { get; set; }
-        }
+            string tabla = cmbTablaEliminar.SelectedItem?.ToString();
 
-        public class Shelter
-        {
-            public int Id { get; set; }
-            public string Name { get; set; }
-            public string Address { get; set; }
-            public string Responsible { get; set; }
-            public string Phone { get; set; }
-        }
+            if (string.IsNullOrEmpty(tabla))
+            {
+                MessageBox.Show("Selecciona una tabla.");
+                return;
+            }
 
-        public class Medicine
-        {
-            public int Id { get; set; }
-            public string Name { get; set; }
-            public string Presentation { get; set; }
-            public string Unit { get; set; }
-            public int Stock { get; set; }
-            public DateTime Expiry { get; set; }
-        }
+            string idTexto = Microsoft.VisualBasic.Interaction.InputBox(
+                "Ingresa el ID del registro que deseas eliminar:",
+                "Eliminar registro"
+            );
 
-        public class Adopter
-        {
-            public int Id { get; set; }
-            public string Name { get; set; }
-            public string LastName { get; set; }
-            public string Phone { get; set; }
-            public string Email { get; set; }
-        }
+            if (!int.TryParse(idTexto, out int id) || id <= 0)
+            {
+                MessageBox.Show("Ingresa un ID válido.");
+                return;
+            }
 
-        public class Adoption
-        {
-            public int Id { get; set; }
-            public int AnimalId { get; set; }
-            public int AdopterId { get; set; }
-            public DateTime Date { get; set; }
-        }
+            DialogResult resultado = MessageBox.Show(
+                "¿Estás seguro de eliminar este registro?",
+                "Confirmar eliminación",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning
+            );
 
-        public class MedicalRecord
-        {
-            public int Id { get; set; }
-            public int AnimalId { get; set; }
-            public DateTime Date { get; set; }
-            public string Vet { get; set; }
-            public string Diagnosis { get; set; }
-            public string Notes { get; set; }
+            if (resultado == DialogResult.Yes)
+            {
+                if (EliminarRegistro(tabla, id))
+                {
+                    MessageBox.Show("Registro eliminado correctamente.");
+                }
+                else
+                {
+                    MessageBox.Show("No se encontró el registro.");
+                }
+            }
         }
 
         // ----------------------------------------------------------------------
@@ -2472,28 +2449,6 @@ namespace PATITAS_OFICIAL
             public DateTime RescueDate { get; set; }
             public string Photo { get; set; }
         }
-
-        public class Treatment
-        {
-            public int Id { get; set; }
-
-            public int AnimalId { get; set; }
-
-            public int HistorialMedicoId { get; set; }
-
-            public int LoteMedicamentoId { get; set; }
-
-            public string Name { get; set; }
-
-            public string Medicine { get; set; }
-
-            public string Dose { get; set; }
-
-            public string Frequency { get; set; }
-
-            public string Duration { get; set; }
-
-            public DateTime StartDate { get; set; }
 
         public class Shelter
         {
