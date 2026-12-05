@@ -34,7 +34,7 @@ namespace PATITAS_OFICIAL
             {
                 MessageBox.Show(
                     "Error de conexión: " + ex.Message,
-                    "PET CARE",
+                    "PATITAS UNIDAS",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );

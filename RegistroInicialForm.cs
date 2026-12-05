@@ -13,7 +13,7 @@ namespace PATITAS_OFICIAL
 
         public RegistroInicialForm()
         {
-            Text = "PET CARE | Configuración inicial";
+            Text = "PATITAS UNIDAS | Configuración inicial";
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(470, 500);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -79,21 +79,21 @@ namespace PATITAS_OFICIAL
                 string.IsNullOrWhiteSpace(txtUsuario.Text) ||
                 string.IsNullOrWhiteSpace(txtClave.Text))
             {
-                MessageBox.Show("Completa todos los campos.", "PET CARE",
+                MessageBox.Show("Completa todos los campos.", "PATITAS UNIDAS",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             if (txtClave.Text.Length < 8)
             {
-                MessageBox.Show("La contraseña debe tener al menos 8 caracteres.", "PET CARE",
+                MessageBox.Show("La contraseña debe tener al menos 8 caracteres.", "PATITAS UNIDAS",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (txtClave.Text != txtConfirmar.Text)
             {
-                MessageBox.Show("Las contraseñas no coinciden.", "PET CARE",
+                MessageBox.Show("Las contraseñas no coinciden.", "PATITAS UNIDAS",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -103,7 +103,7 @@ namespace PATITAS_OFICIAL
                 if (UsuarioService.HayUsuarios())
                 {
                     MessageBox.Show("Ya existe una cuenta. La configuración inicial está cerrada.",
-                        "PET CARE", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        "PATITAS UNIDAS", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
@@ -115,7 +115,7 @@ namespace PATITAS_OFICIAL
             catch (Exception ex)
             {
                 MessageBox.Show("No se pudo crear la cuenta.\n\n" + ex.Message,
-                    "PET CARE", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "PATITAS UNIDAS", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

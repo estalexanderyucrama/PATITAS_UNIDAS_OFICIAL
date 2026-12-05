@@ -1,0 +1,6 @@
+ .gitattributes                      |  1 [32m+[m
+ Conexion.cs                         |  2 [32m+[m[31m-[m
+ Form1.Designer.cs                   |  8 [32m++++[m[31m----[m
+ RegistroColaboradorForm.Designer.cs |  4 [32m++[m[31m--[m
+ RegistroInicialForm.cs              | 12 [32m++++++[m[31m------[m
+ 5 files changed, 14 insertions(+), 13 deletions(-)
