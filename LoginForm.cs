@@ -15,7 +15,7 @@ namespace PATITAS_OFICIAL
         public LoginForm(string rolSolicitado)
         {
             rol = rolSolicitado;
-            Text = "PET CARE | Inicio de sesión";
+            Text = "PATITAS_UNIDAS | Inicio de sesión";
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(480, 510);
             FormBorderStyle = FormBorderStyle.FixedDialog;
