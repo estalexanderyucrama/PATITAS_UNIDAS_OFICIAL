@@ -56,20 +56,17 @@ namespace PATITAS_OFICIAL
             rolActual = rol;
 
             Navigate("Dashboard");
-
-            AplicarPermisosPorRol();
         }
         private void AplicarPermisosPorRol()
         {
-            // El colaborador no puede entrar al módulo de estadísticas.
-            // Los botones se identifican mediante su propiedad Tag en el diseñador.
-            foreach (Control control in pnlSidebar.Controls)
-            {
-                if (control is Button boton && Convert.ToString(boton.Tag) == "Estadísticas")
-                {
-                    boton.Visible = rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase);
-                }
-            }
+            bool esAdministrador = rolActual.Equals(
+                "Administrador",
+                StringComparison.OrdinalIgnoreCase
+            );
+
+            // Solo el administrador puede ver estas opciones.
+            btnEstadisticas.Visible = esAdministrador;
+            btnRegistrarColaborador.Visible = esAdministrador;
         }
 
         // ------------------------------------------------------------------
@@ -178,7 +175,7 @@ namespace PATITAS_OFICIAL
             return pnlDynamic;
         }
 
-        
+
         private Label AddLabel(Control parent, string text, int x, int y, float size = 10, bool bold = false, Color? color = null)
         {
             Label l = new Label
@@ -2323,100 +2320,112 @@ namespace PATITAS_OFICIAL
 
         private void btnRegistrarColaborador_Click(object sender, EventArgs e)
         {
+            if (!rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    "Solo el administrador puede registrar nuevos colaboradores.",
+                    "Acceso restringido",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
             using (RegistroColaboradorForm formulario = new RegistroColaboradorForm())
             {
                 formulario.ShowDialog(this);
             }
         }
+
+        // ----------------------------------------------------------------------
+        // Modelos
+        // ----------------------------------------------------------------------
+        public class Animal
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Group { get; set; }
+            public string Breed { get; set; }
+            public string Sex { get; set; }
+            public int Age { get; set; }
+            public string Color { get; set; }
+            public string Status { get; set; }
+            public int ShelterId { get; set; }
+            public DateTime RescueDate { get; set; }
+            public string Photo { get; set; }
+        }
+
+        public class Shelter
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Address { get; set; }
+            public string Responsible { get; set; }
+            public string Phone { get; set; }
+        }
+
+        public class Medicine
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Presentation { get; set; }
+            public string Unit { get; set; }
+            public int Stock { get; set; }
+            public DateTime Expiry { get; set; }
+        }
+
+        public class Adopter
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string LastName { get; set; }
+            public string Phone { get; set; }
+            public string Email { get; set; }
+        }
+
+        public class Adoption
+        {
+            public int Id { get; set; }
+            public int AnimalId { get; set; }
+            public int AdopterId { get; set; }
+            public DateTime Date { get; set; }
+        }
+
+        public class MedicalRecord
+        {
+            public int Id { get; set; }
+            public int AnimalId { get; set; }
+            public DateTime Date { get; set; }
+            public string Vet { get; set; }
+            public string Diagnosis { get; set; }
+            public string Notes { get; set; }
+        }
+
+
+        public class Treatment
+        {
+            public int Id { get; set; }
+
+            public int AnimalId { get; set; }
+
+            public int HistorialMedicoId { get; set; }
+
+            public int LoteMedicamentoId { get; set; }
+
+            public string Name { get; set; }
+
+            public string Medicine { get; set; }
+
+            public string Dose { get; set; }
+
+            public string Frequency { get; set; }
+
+            public string Duration { get; set; }
+
+            public DateTime StartDate { get; set; }
+
+        }
     }
 
-    // ----------------------------------------------------------------------
-    // Modelos
-    // ----------------------------------------------------------------------
-    public class Animal
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Group { get; set; }
-        public string Breed { get; set; }
-        public string Sex { get; set; }
-        public int Age { get; set; }
-        public string Color { get; set; }
-        public string Status { get; set; }
-        public int ShelterId { get; set; }
-        public DateTime RescueDate { get; set; }
-        public string Photo { get; set; }
-    }
-
-    public class Shelter
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Address { get; set; }
-        public string Responsible { get; set; }
-        public string Phone { get; set; }
-    }
-
-    public class Medicine
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Presentation { get; set; }
-        public string Unit { get; set; }
-        public int Stock { get; set; }
-        public DateTime Expiry { get; set; }
-    }
-
-    public class Adopter
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string LastName { get; set; }
-        public string Phone { get; set; }
-        public string Email { get; set; }
-    }
-
-    public class Adoption
-    {
-        public int Id { get; set; }
-        public int AnimalId { get; set; }
-        public int AdopterId { get; set; }
-        public DateTime Date { get; set; }
-    }
-
-    public class MedicalRecord
-    {
-        public int Id { get; set; }
-        public int AnimalId { get; set; }
-        public DateTime Date { get; set; }
-        public string Vet { get; set; }
-        public string Diagnosis { get; set; }
-        public string Notes { get; set; }
-    }
-
-
-    public class Treatment
-    {
-        public int Id { get; set; }
-
-        public int AnimalId { get; set; }
-
-        public int HistorialMedicoId { get; set; }
-
-        public int LoteMedicamentoId { get; set; }
-
-        public string Name { get; set; }
-
-        public string Medicine { get; set; }
-
-        public string Dose { get; set; }
-
-        public string Frequency { get; set; }
-
-        public string Duration { get; set; }
-
-        public DateTime StartDate { get; set; }
-
-    }
 }
-
