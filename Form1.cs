@@ -2295,48 +2295,102 @@ namespace PATITAS_OFICIAL
         // ------------------------------------------------------------------
         // Estadísticas
         // ------------------------------------------------------------------
+
+
         private void ShowStatistics()
         {
-            Panel page = BeginPage("Estadísticas", "Indicadores generales del albergue");
+            Panel page = BeginPage("Estadísticas", "Consulta los primeros ingresos de animales por refugio y especie");
 
-            Panel byStatus = NewCard(page, 0, 0, 545, 300);
-            AddLabel(byStatus, "Animales por estado", 20, 18, 14, true, Navy);
-            Panel statusList = new Panel { Location = new Point(20, 66), Size = new Size(505, 210) };
-            byStatus.Controls.Add(statusList);
-            AddBars(statusList, new[] { "Disponible", "En recuperación", "Adoptado" }
-                .Select(s => new KeyValuePair<string, int>(s, animals.Count(a => a.Status == s))), 0, 0, 495);
-
-            Panel byGroup = NewCard(page, 565, 0, 555, 300);
-            AddLabel(byGroup, "Animales por grupo", 20, 18, 14, true, Navy);
-            Panel groupList = new Panel { Location = new Point(20, 66), Size = new Size(515, 210) };
-            byGroup.Controls.Add(groupList);
-            AddBars(groupList, animals.GroupBy(a => a.Group).Select(g => new KeyValuePair<string, int>(g.Key, g.Count())), 0, 0, 505);
-
-            Panel summary = NewCard(page, 0, 320, 1120, 110);
-            AddLabel(summary, "Resumen", 20, 15, 14, true, Navy);
-            AddLabel(summary, "Refugios: " + shelters.Count + "     Adoptantes: " + adopters.Count + "     Adopciones: " + adoptions.Count +
-                              "     Consultas: " + medicalRecords.Count + "     Medicamentos: " + medicines.Count, 22, 56, 10, false, Muted);
-        }
-
-        private void btnRegistrarColaborador_Click(object sender, EventArgs e)
-        {
-            if (!rolActual.Equals("Administrador", StringComparison.OrdinalIgnoreCase))
+            Label titulo = new Label
             {
-                MessageBox.Show(
-                    "Solo el administrador puede registrar nuevos colaboradores.",
-                    "Acceso restringido",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
+                Text = "Estadísticas de ingresos",
+                Font = new Font("Segoe UI", 18, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(25, 20)
+            };
+            page.Controls.Add(titulo);
+
+            Label lblInicio = new Label
+            {
+                Text = "Fecha inicial:",
+                Location = new Point(25, 75),
+                AutoSize = true
+            };
+            page.Controls.Add(lblInicio);
+
+            DateTimePicker fechaInicio = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Short,
+                Location = new Point(115, 70),
+                Width = 130,
+                Value = DateTime.Today.AddMonths(-1)
+            };
+            page.Controls.Add(fechaInicio);
+
+            Label lblFin = new Label
+            {
+                Text = "Fecha final:",
+                Location = new Point(270, 75),
+                AutoSize = true
+            };
+            page.Controls.Add(lblFin);
+
+            DateTimePicker fechaFin = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Short,
+                Location = new Point(355, 70),
+                Width = 130,
+                Value = DateTime.Today
+            };
+            page.Controls.Add(fechaFin);
+
+            Panel graficoRefugio = NewCard(page, 25, 125, 520, 350);
+            Panel graficoEspecie = NewCard(page, 565, 125, 520, 350);
+            Panel resumen = NewCard(page, 25, 490, 1060, 90);
+
+            Label lblTotal = new Label
+            {
+                Text = "Total de primeros ingresos: 0",
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(20, 25)
+            };
+            resumen.Controls.Add(lblTotal);
+
+            Button btnFiltrar = new Button
+            {
+                Text = "Filtrar",
+                Location = new Point(510, 70),
+                Size = new Size(100, 30)
+            };
+            page.Controls.Add(btnFiltrar);
+
+            btnFiltrar.Click += (sender, e) =>
+            {
+                if (fechaInicio.Value.Date > fechaFin.Value.Date)
+                {
+                    MessageBox.Show("La fecha inicial no puede ser posterior a la fecha final.");
+                    return;
+                }
+
+                CargarEstadisticasIngresos(
+                    fechaInicio.Value.Date,
+                    fechaFin.Value.Date,
+                    graficoRefugio,
+                    graficoEspecie,
+                    lblTotal
                 );
+            };
 
-                return;
-            }
-
-            using (RegistroColaboradorForm formulario = new RegistroColaboradorForm())
-            {
-                formulario.ShowDialog(this);
-            }
+            CargarEstadisticasIngresos(
+                fechaInicio.Value.Date,
+                fechaFin.Value.Date,
+                graficoRefugio,
+                graficoEspecie,
+                lblTotal
+            );
         }
+
 
         // ----------------------------------------------------------------------
         // Modelos
@@ -2426,6 +2480,217 @@ namespace PATITAS_OFICIAL
             public DateTime StartDate { get; set; }
 
         }
-    }
+    
 
+    
+private void CargarEstadisticasIngresos(
+    DateTime inicio,
+    DateTime fin,
+    Panel graficoRefugio,
+    Panel graficoEspecie,
+    Label lblTotal)
+        {
+            List<KeyValuePair<string, int>> datosRefugio =
+                new List<KeyValuePair<string, int>>();
+
+            List<KeyValuePair<string, int>> datosEspecie =
+                new List<KeyValuePair<string, int>>();
+
+            int total = 0;
+
+            string consulta = @"
+        WITH PrimerIngreso AS
+        (
+            SELECT
+                AR.Id_animal,
+                AR.Id_refugio,
+                AR.Fecha_ingreso,
+                ROW_NUMBER() OVER
+                (
+                    PARTITION BY AR.Id_animal
+                    ORDER BY AR.Fecha_ingreso ASC, AR.Id_refugio ASC
+                ) AS Numero
+            FROM dbo.ANIMAL_REFUGIO AR
+        )
+        SELECT
+            R.Nombre AS Refugio,
+            A.Especie,
+            COUNT(*) AS Cantidad
+        FROM PrimerIngreso PI
+        INNER JOIN dbo.REFUGIO R
+            ON PI.Id_refugio = R.Id_refugio
+        INNER JOIN dbo.ANIMAL A
+            ON PI.Id_animal = A.Id_animal
+        WHERE PI.Numero = 1
+          AND PI.Fecha_ingreso >= @Inicio
+          AND PI.Fecha_ingreso < DATEADD(DAY, 1, @Fin)
+        GROUP BY R.Nombre, A.Especie
+        ORDER BY R.Nombre;";
+
+            try
+            {
+                using (var conexion = Conexion.ObtenerConexion())
+                using (var comando = new Microsoft.Data.SqlClient.SqlCommand(consulta, conexion))
+                {
+                    comando.Parameters.Add("@Inicio", System.Data.SqlDbType.Date).Value = inicio.Date;
+                    comando.Parameters.Add("@Fin", System.Data.SqlDbType.Date).Value = fin.Date;
+
+                    using (var lector = comando.ExecuteReader())
+                    {
+                        while (lector.Read())
+                        {
+                            string refugio = lector["Refugio"].ToString();
+                            string especie = lector["Especie"].ToString();
+                            int cantidad = Convert.ToInt32(lector["Cantidad"]);
+
+                            datosRefugio.Add(
+                                new KeyValuePair<string, int>(refugio, cantidad));
+
+                            datosEspecie.Add(
+                                new KeyValuePair<string, int>(especie, cantidad));
+
+                            total += cantidad;
+                        }
+                    }
+                }
+
+                var agrupadoRefugio = datosRefugio
+                    .GroupBy(x => x.Key)
+                    .Select(g => new KeyValuePair<string, int>(
+                        g.Key, g.Sum(x => x.Value)))
+                    .ToList();
+
+                var agrupadoEspecie = datosEspecie
+                    .GroupBy(x => x.Key)
+                    .Select(g => new KeyValuePair<string, int>(
+                        g.Key, g.Sum(x => x.Value)))
+                    .ToList();
+
+                lblTotal.Text = "Total de primeros ingresos: " + total;
+
+                DibujarGraficoTorta(graficoRefugio, agrupadoRefugio);
+                DibujarGraficoTorta(graficoEspecie, agrupadoEspecie);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error al cargar las estadísticas: " + ex.Message,
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+
+        private void DibujarGraficoTorta(
+            Panel panel,
+            List<KeyValuePair<string, int>> datos)
+        {
+            panel.Tag = datos;
+            panel.Paint -= PanelGrafico_Paint;
+            panel.Paint += PanelGrafico_Paint;
+            panel.Invalidate();
+        }
+
+
+        private void PanelGrafico_Paint(object sender, PaintEventArgs e)
+        {
+            Panel panel = sender as Panel;
+
+            if (panel == null)
+                return;
+
+            var datos = panel.Tag as List<KeyValuePair<string, int>>;
+
+            if (datos == null || datos.Count == 0)
+            {
+                e.Graphics.DrawString(
+                    "No hay datos para este período",
+                    new Font("Segoe UI", 11),
+                    Brushes.Gray,
+                    new PointF(25, 80));
+
+                return;
+            }
+
+            e.Graphics.SmoothingMode =
+                System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            int total = datos.Sum(x => x.Value);
+
+            if (total == 0)
+                return;
+
+            Color[] colores =
+            {
+        Color.FromArgb(75, 31, 166),
+        Color.FromArgb(57, 217, 138),
+        Color.FromArgb(167, 135, 250),
+        Color.FromArgb(255, 180, 80),
+        Color.FromArgb(80, 160, 220),
+        Color.FromArgb(230, 100, 130),
+        Color.FromArgb(120, 190, 170)
+    };
+
+            string titulo = panel == null ? "" :
+                (panel.Width == 520 ? "" : "");
+
+            int inicio = 0;
+
+            for (int i = 0; i < datos.Count; i++)
+            {
+                int angulo = (int)Math.Round(
+                    datos[i].Value * 360.0 / total);
+
+                using (SolidBrush brocha = new SolidBrush(colores[i % colores.Length]))
+                {
+                    e.Graphics.FillPie(
+                        brocha,
+                        25,
+                        55,
+                        210,
+                        210,
+                        inicio,
+                        angulo);
+                }
+
+                inicio += angulo;
+            }
+
+            using (Font fuente = new Font("Segoe UI", 9))
+            using (Font fuenteTitulo = new Font("Segoe UI", 12, FontStyle.Bold))
+            {
+                e.Graphics.DrawString(
+                    "Distribución",
+                    fuenteTitulo,
+                    Brushes.Black,
+                    new PointF(20, 15));
+
+                int y = 65;
+
+                for (int i = 0; i < datos.Count; i++)
+                {
+                    using (SolidBrush brocha = new SolidBrush(colores[i % colores.Length]))
+                    {
+                        e.Graphics.FillRectangle(brocha, 255, y + 3, 14, 14);
+                    }
+
+                    double porcentaje = datos[i].Value * 100.0 / total;
+
+                    string texto = datos[i].Key + ": " +
+                        datos[i].Value + " (" +
+                        porcentaje.ToString("0.0") + "%)";
+
+                    e.Graphics.DrawString(
+                        texto,
+                        fuente,
+                        Brushes.Black,
+                        new RectangleF(275, y, 225, 35));
+
+                    y += 30;
+                }
+            }
+        }
+
+    } 
 }
