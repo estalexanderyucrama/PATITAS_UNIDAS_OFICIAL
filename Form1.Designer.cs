@@ -65,13 +65,10 @@ namespace PATITAS_OFICIAL
             lblTotalTitle = new Label();
             lblTotalIcon = new Label();
             pnlHeader = new Panel();
-            btnEliminar = new Button();
-            btnRegistrarColaborador = new Button();
             btnAction = new Button();
             lblSubtitle = new Label();
             lblTitle = new Label();
-            colorDialog1 = new ColorDialog();
-            cmbTablaEliminar = new ComboBox();
+            btnRegistrarColaborador = new Button();
             pnlSidebar.SuspendLayout();
             pnlContent.SuspendLayout();
             pnlHost.SuspendLayout();
@@ -674,8 +671,6 @@ namespace PATITAS_OFICIAL
             // pnlHeader
             // 
             pnlHeader.BackColor = Color.Transparent;
-            pnlHeader.Controls.Add(cmbTablaEliminar);
-            pnlHeader.Controls.Add(btnEliminar);
             pnlHeader.Controls.Add(btnRegistrarColaborador);
             pnlHeader.Controls.Add(btnAction);
             pnlHeader.Controls.Add(lblSubtitle);
@@ -685,34 +680,6 @@ namespace PATITAS_OFICIAL
             pnlHeader.Name = "pnlHeader";
             pnlHeader.Size = new Size(1123, 90);
             pnlHeader.TabIndex = 0;
-            // 
-            // btnEliminar
-            // 
-            btnEliminar.BackColor = Color.FromArgb(192, 0, 0);
-            btnEliminar.Cursor = Cursors.Hand;
-            btnEliminar.FlatStyle = FlatStyle.Flat;
-            btnEliminar.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnEliminar.ForeColor = Color.White;
-            btnEliminar.Location = new Point(594, 8);
-            btnEliminar.Name = "btnEliminar";
-            btnEliminar.Size = new Size(190, 40);
-            btnEliminar.TabIndex = 0;
-            btnEliminar.Text = "Eliminar";
-            btnEliminar.UseVisualStyleBackColor = false;
-            btnEliminar.Visible = false;
-            btnEliminar.Click += btnEliminar_Click;
-            // 
-            // btnRegistrarColaborador
-            // 
-            btnRegistrarColaborador.FlatStyle = FlatStyle.Flat;
-            btnRegistrarColaborador.ForeColor = Color.Black;
-            btnRegistrarColaborador.Location = new Point(797, 8);
-            btnRegistrarColaborador.Name = "btnRegistrarColaborador";
-            btnRegistrarColaborador.Size = new Size(122, 40);
-            btnRegistrarColaborador.TabIndex = 3;
-            btnRegistrarColaborador.Text = "Colaboradores";
-            btnRegistrarColaborador.UseVisualStyleBackColor = true;
-            btnRegistrarColaborador.Click += btnRegistrarColaborador_Click;
             // 
             // btnAction
             // 
@@ -754,13 +721,17 @@ namespace PATITAS_OFICIAL
             lblTitle.TabIndex = 2;
             lblTitle.Text = "Panel de control";
             // 
-            // cmbTablaEliminar
+            // btnRegistrarColaborador
             // 
-            cmbTablaEliminar.FormattingEnabled = true;
-            cmbTablaEliminar.Location = new Point(409, 16);
-            cmbTablaEliminar.Name = "cmbTablaEliminar";
-            cmbTablaEliminar.Size = new Size(173, 25);
-            cmbTablaEliminar.TabIndex = 4;
+            btnRegistrarColaborador.FlatStyle = FlatStyle.Flat;
+            btnRegistrarColaborador.ForeColor = Color.Black;
+            btnRegistrarColaborador.Location = new Point(722, 7);
+            btnRegistrarColaborador.Name = "btnRegistrarColaborador";
+            btnRegistrarColaborador.Size = new Size(122, 40);
+            btnRegistrarColaborador.TabIndex = 3;
+            btnRegistrarColaborador.Text = "Colaboradores";
+            btnRegistrarColaborador.UseVisualStyleBackColor = true;
+            btnRegistrarColaborador.Click += btnRegistrarColaborador_Click;
             // 
             // Form1
             // 
@@ -806,6 +777,7 @@ namespace PATITAS_OFICIAL
         private Label lblMenuTitle;
         private Button btnDashboard;
         private Button btnAnimales;
+        private Button btnRefugios;
         private Button btnAdoptantes;
         private Button btnAdopciones;
         private Button btnSalud;
@@ -848,9 +820,5 @@ namespace PATITAS_OFICIAL
         private Label lblWelcomeTitle;
         private Label lblWelcomeText;
         private Button btnRegistrarColaborador;
-        private Button btnRefugios;
-        private Button btnEliminar;
-        private ComboBox cmbTablaEliminar;
-        private ColorDialog colorDialog1;
     }
 }
