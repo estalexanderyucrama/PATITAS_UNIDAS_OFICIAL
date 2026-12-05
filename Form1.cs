@@ -1,11 +1,12 @@
 
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
 
 namespace PATITAS_OFICIAL
 {
@@ -32,6 +33,58 @@ namespace PATITAS_OFICIAL
         private string currentPage = "Dashboard";
 
         private readonly string rolActual;
+
+        private bool EliminarRegistro(string tabla, int id)
+        {
+            string consulta = "";
+
+            switch (tabla)
+            {
+                case "ANIMAL":
+                    consulta = "DELETE FROM dbo.ANIMAL WHERE Id_animal = @Id";
+                    break;
+
+                case "USUARIO":
+                    consulta = "DELETE FROM dbo.USUARIO WHERE Id_usuario = @Id";
+                    break;
+
+                case "ADOPCION":
+                    consulta = "DELETE FROM dbo.ADOPCION WHERE Id_adopcion = @Id";
+                    break;
+
+                case "MEDICAMENTO":
+                    consulta = "DELETE FROM dbo.MEDICAMENTO WHERE Id_medicamento = @Id";
+                    break;
+
+                default:
+                    MessageBox.Show("Tabla no válida.");
+                    return false;
+            }
+
+            try
+            {
+                using (SqlConnection conexion = Conexion.ObtenerConexion())
+                using (SqlCommand comando = new SqlCommand(consulta, conexion))
+                {
+                    comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+
+                    int filas = comando.ExecuteNonQuery();
+
+                    return filas > 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo eliminar el registro.\n" + ex.Message,
+                    "PET CARE",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+
+                return false;
+            }
+        }
 
         public Form1() : this("Administrador")
         {
@@ -178,7 +231,7 @@ namespace PATITAS_OFICIAL
             return pnlDynamic;
         }
 
-        
+
         private Label AddLabel(Control parent, string text, int x, int y, float size = 10, bool bold = false, Color? color = null)
         {
             Label l = new Label
@@ -2328,95 +2381,136 @@ namespace PATITAS_OFICIAL
                 formulario.ShowDialog(this);
             }
         }
-    }
 
-    // ----------------------------------------------------------------------
-    // Modelos
-    // ----------------------------------------------------------------------
-    public class Animal
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Group { get; set; }
-        public string Breed { get; set; }
-        public string Sex { get; set; }
-        public int Age { get; set; }
-        public string Color { get; set; }
-        public string Status { get; set; }
-        public int ShelterId { get; set; }
-        public DateTime RescueDate { get; set; }
-        public string Photo { get; set; }
-    }
+        private void btnEliminar_Click(object sender, EventArgs e)
+        {
+            string tabla = cmbTablaEliminar.SelectedItem?.ToString();
 
-    public class Shelter
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Address { get; set; }
-        public string Responsible { get; set; }
-        public string Phone { get; set; }
-    }
+            if (string.IsNullOrEmpty(tabla))
+            {
+                MessageBox.Show("Selecciona una tabla.");
+                return;
+            }
 
-    public class Medicine
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Presentation { get; set; }
-        public string Unit { get; set; }
-        public int Stock { get; set; }
-        public DateTime Expiry { get; set; }
-    }
+            string idTexto = Microsoft.VisualBasic.Interaction.InputBox(
+                "Ingresa el ID del registro que deseas eliminar:",
+                "Eliminar registro"
+            );
 
-    public class Adopter
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string LastName { get; set; }
-        public string Phone { get; set; }
-        public string Email { get; set; }
-    }
+            if (!int.TryParse(idTexto, out int id) || id <= 0)
+            {
+                MessageBox.Show("Ingresa un ID válido.");
+                return;
+            }
 
-    public class Adoption
-    {
-        public int Id { get; set; }
-        public int AnimalId { get; set; }
-        public int AdopterId { get; set; }
-        public DateTime Date { get; set; }
-    }
+            DialogResult resultado = MessageBox.Show(
+                "¿Estás seguro de eliminar este registro?",
+                "Confirmar eliminación",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning
+            );
 
-    public class MedicalRecord
-    {
-        public int Id { get; set; }
-        public int AnimalId { get; set; }
-        public DateTime Date { get; set; }
-        public string Vet { get; set; }
-        public string Diagnosis { get; set; }
-        public string Notes { get; set; }
-    }
+            if (resultado == DialogResult.Yes)
+            {
+                if (EliminarRegistro(tabla, id))
+                {
+                    MessageBox.Show("Registro eliminado correctamente.");
+                }
+                else
+                {
+                    MessageBox.Show("No se encontró el registro.");
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Modelos
+        // ----------------------------------------------------------------------
+        public class Animal
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Group { get; set; }
+            public string Breed { get; set; }
+            public string Sex { get; set; }
+            public int Age { get; set; }
+            public string Color { get; set; }
+            public string Status { get; set; }
+            public int ShelterId { get; set; }
+            public DateTime RescueDate { get; set; }
+            public string Photo { get; set; }
+        }
+
+        public class Shelter
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Address { get; set; }
+            public string Responsible { get; set; }
+            public string Phone { get; set; }
+        }
+
+        public class Medicine
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Presentation { get; set; }
+            public string Unit { get; set; }
+            public int Stock { get; set; }
+            public DateTime Expiry { get; set; }
+        }
+
+        public class Adopter
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string LastName { get; set; }
+            public string Phone { get; set; }
+            public string Email { get; set; }
+        }
+
+        public class Adoption
+        {
+            public int Id { get; set; }
+            public int AnimalId { get; set; }
+            public int AdopterId { get; set; }
+            public DateTime Date { get; set; }
+        }
+
+        public class MedicalRecord
+        {
+            public int Id { get; set; }
+            public int AnimalId { get; set; }
+            public DateTime Date { get; set; }
+            public string Vet { get; set; }
+            public string Diagnosis { get; set; }
+            public string Notes { get; set; }
+        }
 
 
-    public class Treatment
-    {
-        public int Id { get; set; }
+        public class Treatment
+        {
+            public int Id { get; set; }
 
-        public int AnimalId { get; set; }
+            public int AnimalId { get; set; }
 
-        public int HistorialMedicoId { get; set; }
+            public int HistorialMedicoId { get; set; }
 
-        public int LoteMedicamentoId { get; set; }
+            public int LoteMedicamentoId { get; set; }
 
-        public string Name { get; set; }
+            public string Name { get; set; }
 
-        public string Medicine { get; set; }
+            public string Medicine { get; set; }
 
-        public string Dose { get; set; }
+            public string Dose { get; set; }
 
-        public string Frequency { get; set; }
+            public string Frequency { get; set; }
 
-        public string Duration { get; set; }
+            public string Duration { get; set; }
 
-        public DateTime StartDate { get; set; }
+            public DateTime StartDate { get; set; }
 
+        }
     }
 }
 
