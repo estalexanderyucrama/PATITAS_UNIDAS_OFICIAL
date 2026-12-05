@@ -46,7 +46,7 @@ namespace PATITAS_OFICIAL
             this.lblLogo.Font = new System.Drawing.Font("Segoe UI", 23F, System.Drawing.FontStyle.Bold);
             this.lblLogo.ForeColor = System.Drawing.Color.White;
             this.lblLogo.Location = new System.Drawing.Point(25, 12);
-            this.lblLogo.Text = "PET CARE";
+            this.lblLogo.Text = " CARPETE";
             this.lblSubtitulo.AutoSize = true;
             this.lblSubtitulo.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.lblSubtitulo.ForeColor = System.Drawing.Color.White;
@@ -129,7 +129,7 @@ namespace PATITAS_OFICIAL
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "PET CARE | Registrar colaborador";
+            this.Text = "PATITAS UNIDAS | Registrar colaborador";
             this.panelEncabezado.ResumeLayout(false);
             this.panelEncabezado.PerformLayout();
             this.ResumeLayout(false);
